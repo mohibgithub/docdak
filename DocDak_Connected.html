@@ -584,7 +584,70 @@ input:checked+.sl:before{transform:translateX(18px);}
 // ═══════════════════════════════════════════════════════════
 // CONFIG & STATE
 // ═══════════════════════════════════════════════════════════
-const API = 'http://127.0.0.1:3000/api';
+const API_PORT_START = 3000;
+const API_PORT_END   = 3010;
+let API = null;
+let API_READY = null;
+
+function getApiErrorText() {
+  return API ? ('Network error — backend unavailable at ' + API) : 'Network error — is the backend running?';
+}
+
+function buildApiCandidates() {
+  const host = window.location.hostname || '127.0.0.1';
+  const hosts = Array.from(new Set([host, '127.0.0.1', 'localhost']));
+  const candidates = [];
+  for (const candidateHost of hosts) {
+    for (let port = API_PORT_START; port <= API_PORT_END; port += 1) {
+      candidates.push('http://' + candidateHost + ':' + port + '/api');
+    }
+  }
+  return candidates;
+}
+
+async function detectApiBase() {
+  if (API) return API;
+
+  const cachedApi = localStorage.getItem('docdak_api_base');
+  const candidates = cachedApi
+    ? [cachedApi].concat(buildApiCandidates().filter(function(base) { return base !== cachedApi; }))
+    : buildApiCandidates();
+
+  for (const base of candidates) {
+    try {
+      const res = await fetch(base.replace(/\/api$/, '/health'));
+      if (res.ok) {
+        API = base;
+        localStorage.setItem('docdak_api_base', base);
+        console.log('[config] Backend detected at', API);
+        return API;
+      }
+    } catch (_) {}
+  }
+
+  localStorage.removeItem('docdak_api_base');
+  throw new Error('Backend not reachable on ports ' + API_PORT_START + '-' + API_PORT_END);
+}
+
+function ensureApi() {
+  if (!API_READY) {
+    API_READY = detectApiBase().catch(function(err) {
+      API_READY = null;
+      throw err;
+    });
+  }
+  return API_READY;
+}
+
+async function prepareApiOrWarn() {
+  try {
+    await ensureApi();
+    return true;
+  } catch (_) {
+    showToast(getApiErrorText(), 'error');
+    return false;
+  }
+}
 
 // Always read fresh from localStorage — never stale
 function getToken() { return localStorage.getItem('docdak_token'); }
@@ -601,12 +664,13 @@ let _allDocs     = [];
 // POST to a binary endpoint, return the Blob (or null on error).
 // The CALLER is responsible for triggering the download.
 async function apiDownloadPDF(endpoint, data) {
+  if (!(await prepareApiOrWarn())) return null;
   const token = localStorage.getItem('docdak_token');
   if (!token) { _forceLogout(); return null; }
 
   let response;
   try {
-    response = await fetch('http://127.0.0.1:3000/api' + endpoint, {
+    response = await fetch(API + endpoint, {
       method: 'POST',
       headers: {
         'Content-Type':  'application/json',
@@ -615,7 +679,7 @@ async function apiDownloadPDF(endpoint, data) {
       body: JSON.stringify(data),
     });
   } catch (networkErr) {
-    showToast('Network error — is backend running on port 3000?', 'error');
+    showToast(getApiErrorText(), 'error');
     console.error('[apiDownloadPDF] network error:', networkErr.message);
     return null;
   }
@@ -650,6 +714,7 @@ async function apiDownloadPDF(endpoint, data) {
 }
 
 async function apiGet(endpoint) {
+  if (!(await prepareApiOrWarn())) return null;
   const token = getToken();
   if (!token) { _forceLogout(); return null; }
   let res;
@@ -658,7 +723,7 @@ async function apiGet(endpoint) {
       headers: { 'Authorization': 'Bearer ' + token }
     });
   } catch {
-    showToast('Network error — is backend running on port 3000?', 'error');
+    showToast(getApiErrorText(), 'error');
     return null;
   }
   if (res.status === 401) { _forceLogout(); return null; }
@@ -672,6 +737,7 @@ async function apiGet(endpoint) {
 }
 
 async function apiPost(endpoint, body) {
+  if (!(await prepareApiOrWarn())) return null;
   const token = getToken();
   let res;
   try {
@@ -684,7 +750,7 @@ async function apiPost(endpoint, body) {
       body: JSON.stringify(body)
     });
   } catch {
-    showToast('Network error — is backend running on port 3000?', 'error');
+    showToast(getApiErrorText(), 'error');
     return null;
   }
   if (res.status === 401) { _forceLogout(); return null; }
@@ -692,6 +758,7 @@ async function apiPost(endpoint, body) {
 }
 
 async function apiPostForm(endpoint, formData) {
+  if (!(await prepareApiOrWarn())) return null;
   const token = getToken();
   if (!token) { _forceLogout(); return null; }
   let res;
@@ -702,7 +769,7 @@ async function apiPostForm(endpoint, formData) {
       body: formData
     });
   } catch {
-    showToast('Network error — is backend running on port 3000?', 'error');
+    showToast(getApiErrorText(), 'error');
     return null;
   }
   if (res.status === 401) { _forceLogout(); return null; }
@@ -716,6 +783,7 @@ async function apiPostForm(endpoint, formData) {
 }
 
 async function apiDelete(endpoint) {
+  if (!(await prepareApiOrWarn())) return null;
   const token = getToken();
   if (!token) { _forceLogout(); return null; }
   let res;
@@ -725,7 +793,7 @@ async function apiDelete(endpoint) {
       headers: { 'Authorization': 'Bearer ' + token }
     });
   } catch {
-    showToast('Network error — is backend running on port 3000?', 'error');
+    showToast(getApiErrorText(), 'error');
     return null;
   }
   if (res.status === 401) { _forceLogout(); return null; }
@@ -1763,7 +1831,15 @@ function upgradePro() {
 // ═══════════════════════════════════════════════════════════
 // INIT — runs once on page load
 // ═══════════════════════════════════════════════════════════
-(function init() {
+(async function init() {
+  try {
+    await ensureApi();
+  } catch (_err) {
+    showToast('Backend offline — start the server and refresh', 'warning');
+    goPage('landing');
+    return;
+  }
+
   const token = getToken();
   const user  = getUser();
 
@@ -1788,7 +1864,7 @@ function upgradePro() {
     })
     .catch(function() {
       // Backend unreachable
-      showToast('Backend offline — start server on port 3000', 'warning');
+      showToast('Backend offline — start the server and refresh', 'warning');
       goPage('landing');
     });
   } else {

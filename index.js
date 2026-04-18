@@ -1,4 +1,6 @@
 require('dotenv').config();
+const http = require('http');
+const path = require('path');
 const express = require('express');
 const cors    = require('cors');
 
@@ -9,8 +11,15 @@ const scanRoutes      = require('./routes/scan');
 const whatsappRoutes  = require('./routes/whatsapp');
 const dashboardRoutes = require('./routes/dashboard');
 
-const app  = express();
-const PORT = process.env.PORT || 3000;
+const app = express();
+
+const DEFAULT_PORT = 3000;
+const MAX_PORT_FALLBACKS = 10;
+const parsedPort = Number.parseInt(process.env.PORT, 10);
+const REQUESTED_PORT = Number.isInteger(parsedPort) ? parsedPort : DEFAULT_PORT;
+const PORT_WAS_EXPLICIT = typeof process.env.PORT === 'string' && process.env.PORT.trim() !== '';
+const ALLOW_PORT_FALLBACK = process.env.NODE_ENV !== 'production';
+let activeServer = null;
 
 // ── CORS ──────────────────────────────────────────────────
 // Allow all local origins so the HTML file works whether it is
@@ -52,6 +61,11 @@ app.get('/health', (_req, res) => {
   res.json({ success: true, message: 'DocDak API running', timestamp: new Date().toISOString() });
 });
 
+// ── FRONTEND ─────────────────────────────────────────────
+app.get('/', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'DocDak_Connected.html'));
+});
+
 // ── ROUTES ────────────────────────────────────────────────
 app.use('/api/auth',      authRoutes);
 app.use('/api/clients',   clientRoutes);
@@ -75,10 +89,69 @@ app.use((err, _req, res, _next) => {
 });
 
 // ── START ─────────────────────────────────────────────────
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🚀 DocDak backend on http://127.0.0.1:${PORT}`);
-  console.log(`   /api/scan/download-pdf  ← PDF download endpoint`);
-  console.log(`   /health\n`);
+function logServerReady(port, requestedPort) {
+  console.log(`\n🚀 DocDak backend on http://127.0.0.1:${port}`);
+  if (port !== requestedPort) {
+    console.log(`   Port ${requestedPort} was busy, using ${port} instead`);
+  }
+  console.log('   /api/scan/download-pdf  ← PDF download endpoint');
+  console.log('   /health\n');
+}
+
+function shutdown(signal) {
+  if (!activeServer) {
+    process.exit(0);
+    return;
+  }
+
+  console.log(`[STARTUP] Received ${signal}, shutting down server...`);
+  activeServer.close(() => {
+    if (signal === 'SIGUSR2') {
+      process.kill(process.pid, 'SIGUSR2');
+      return;
+    }
+    process.exit(0);
+  });
+}
+
+function startServer(port, remainingFallbacks) {
+  const server = http.createServer(app);
+
+  server.once('error', (err) => {
+    if (err.code === 'EADDRINUSE' && ALLOW_PORT_FALLBACK && remainingFallbacks > 0) {
+      const nextPort = port + 1;
+      console.warn(`[STARTUP] Port ${port} is already in use, trying ${nextPort}...`);
+      startServer(nextPort, remainingFallbacks - 1);
+      return;
+    }
+
+    if (err.code === 'EADDRINUSE') {
+      const guidance = ALLOW_PORT_FALLBACK
+        ? `No free port found in the range ${REQUESTED_PORT}-${REQUESTED_PORT + MAX_PORT_FALLBACKS}.`
+        : (PORT_WAS_EXPLICIT
+            ? 'Choose a different PORT value and restart.'
+            : 'Stop the other process or set PORT to a free port.');
+      console.error(
+        `[STARTUP] Port ${port} is already in use. ${guidance}`
+      );
+      process.exit(1);
+      return;
+    }
+
+    console.error('[STARTUP] Failed to start server:', err);
+    process.exit(1);
+  });
+
+  server.listen(port, '0.0.0.0', () => {
+    activeServer = server;
+    logServerReady(port, REQUESTED_PORT);
+  });
+}
+
+['SIGINT', 'SIGTERM', 'SIGUSR2'].forEach((signal) => {
+  process.once(signal, () => shutdown(signal));
 });
+
+startServer(REQUESTED_PORT, MAX_PORT_FALLBACKS);
 
 module.exports = app;
