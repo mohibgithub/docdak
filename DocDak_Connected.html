@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DocDak — WhatsApp Document Organizer for CAs</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary:"#005bbf","primary-container":"#1a73e8","primary-fixed":"#d8e2ff",
+        surface:"#f8f9fa","surface-container-lowest":"#ffffff","surface-container-low":"#f3f4f5",
+        "surface-container":"#edeeef","surface-container-high":"#e7e8e9","surface-container-highest":"#e1e3e4",
+        "on-surface":"#191c1d","on-surface-variant":"#414754","outline-variant":"#c1c6d6",outline:"#727785",
+        tertiary:"#006d2f","tertiary-container":"#00893d",error:"#ba1a1a","error-container":"#ffdad6",
+        secondary:"#525f73","secondary-container":"#d6e3fb",
+      },
+      fontFamily:{body:["Inter"],headline:["Inter"]},
+    },
+  },
+};
+</script>
+<style>
+*{font-family:'Inter',sans-serif;box-sizing:border-box;}
+.ms{font-family:'Material Symbols Outlined';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;line-height:1;vertical-align:middle;}
+.msf{font-family:'Material Symbols Outlined';font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;line-height:1;vertical-align:middle;}
+.grad{background:linear-gradient(135deg,#005bbf 0%,#1a73e8 100%);}
+.glass{background:rgba(255,255,255,0.85);backdrop-filter:blur(20px);}
+.sa{background:#eff4ff;border-left:3px solid #005bbf;color:#1d4ed8;font-weight:600;}
+.si{display:flex;align-items:center;gap:12px;padding:10px 16px;font-size:14px;color:#525f73;transition:all .15s;cursor:pointer;border-radius:8px;}
+.si:hover{background:#f1f5f9;}
+.rh:hover{background:#f8f9fa;cursor:pointer;}
+.page{display:none;}
+.page.active{display:flex;flex-direction:column;flex:1;}
+.dz{border:2px dashed #c1c6d6;transition:all .2s;}
+.dz:hover,.dz.over{border-color:#005bbf;background:#eff4ff;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeIn .22s ease forwards;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite;display:inline-block;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skel{background:linear-gradient(90deg,#f3f4f5 25%,#e7e8e9 50%,#f3f4f5 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:6px;}
+.pulse{animation:pulse 2s infinite;}
+@keyframes toastIn{from{opacity:0;transform:translateX(120%)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(120%)}}
+.toast-in{animation:toastIn .3s ease forwards;}
+.toast-out{animation:toastOut .3s ease forwards;}
+input:focus,textarea:focus,select:focus{outline:2px solid #005bbf;outline-offset:1px;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-thumb{background:#c1c6d6;border-radius:4px;}
+.tog{position:relative;width:40px;height:22px;}
+.tog input{opacity:0;width:0;height:0;}
+.sl{position:absolute;inset:0;background:#c1c6d6;border-radius:22px;transition:.3s;cursor:pointer;}
+.sl:before{content:"";position:absolute;width:16px;height:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;}
+input:checked+.sl{background:#005bbf;}
+input:checked+.sl:before{transform:translateX(18px);}
+.cb{background:#005bbf;border-radius:4px 4px 0 0;transition:height .5s;}
+.err-msg{font-size:11px;color:#ba1a1a;margin-top:4px;display:none;}
+.field-err input,.field-err textarea,.field-err select{outline:2px solid #ba1a1a;}
+.field-err .err-msg{display:block;}
+</style>
+</head>
+<body class="bg-surface text-on-surface" style="margin:0">
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container" style="position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none;"></div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- LANDING PAGE -->
+<!-- ════════════════════════════════════════════ -->
+<div id="page-landing" class="page active" style="flex-direction:column;min-height:100vh">
+  <nav class="glass sticky top-0 z-40 border-b border-slate-100 flex justify-between items-center px-8 h-16">
+    <div class="flex items-center gap-8">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 grad rounded-lg flex items-center justify-center"><span class="ms text-white text-lg">account_balance_wallet</span></div>
+        <span class="text-xl font-extrabold text-on-surface">DocDak</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <a href="#features" class="text-sm font-medium text-slate-500 hover:text-blue-600 transition-colors">Features</a>
+        <a href="#pricing" class="text-sm font-medium text-slate-500 hover:text-blue-600 transition-colors">Pricing</a>
+      </div>
+    </div>
+    <div class="flex items-center gap-4">
+      <button onclick="goPage('login')" class="text-sm font-medium text-slate-500 hover:text-blue-600 transition-colors">Login</button>
+      <button onclick="goPage('signup')" class="grad text-white px-5 py-2 rounded-full text-sm font-semibold hover:opacity-90">Start Free Trial</button>
+    </div>
+  </nav>
+  <section class="relative pt-20 pb-24 px-6 text-center overflow-hidden">
+    <div class="absolute top-0 left-0 w-full h-full -z-10 opacity-40">
+      <div class="absolute top-20 left-10 w-72 h-72 rounded-full blur-[100px]" style="background:rgba(0,91,191,0.1)"></div>
+      <div class="absolute bottom-10 right-10 w-96 h-96 rounded-full blur-[100px]" style="background:rgba(0,109,47,0.08)"></div>
+    </div>
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-8 uppercase tracking-widest" style="background:rgba(61,226,115,0.1);color:#006d2f">
+      <span class="msf text-xs">verified</span> Trusted by 5,000+ CAs in India
+    </div>
+    <h1 class="text-5xl md:text-7xl font-extrabold text-on-surface tracking-tight leading-tight max-w-4xl mx-auto mb-6">
+      Your clients WhatsApp you <span class="text-primary">100+ documents.</span><br>We organize them automatically.
+    </h1>
+    <p class="text-lg text-on-surface-variant max-w-2xl mx-auto mb-10 leading-relaxed">Stop scrolling through chats for GST bills. DocDak syncs your WhatsApp, scans documents with OCR, and files them into client folders instantly.</p>
+    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+      <button onclick="goPage('signup')" class="grad text-white px-8 py-4 rounded-full text-lg font-bold hover:opacity-90 shadow-lg" style="box-shadow:0 10px 30px rgba(0,91,191,0.2)">Try DocDak Free</button>
+      <button onclick="goPage('dashboard')" class="px-8 py-4 rounded-full text-lg font-semibold" style="background:#e7e8e9;color:#191c1d">View Demo</button>
+    </div>
+    <div class="mt-16 max-w-5xl mx-auto rounded-xl overflow-hidden shadow-2xl border" style="border-color:rgba(255,255,255,0.4)">
+      <div class="grad" style="height:300px;display:flex;align-items:center;justify-content:center">
+        <div style="text-align:center;color:white">
+          <div style="font-size:56px;margin-bottom:12px">📁</div>
+          <div style="font-size:20px;font-weight:700;margin-bottom:8px">DocDak Dashboard Preview</div>
+          <button onclick="goPage('dashboard')" style="background:white;color:#005bbf;padding:10px 24px;border-radius:999px;font-weight:700;font-size:14px;border:none;cursor:pointer">Open Live Demo →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="features" class="py-20 px-6" style="background:#f3f4f5">
+    <div class="max-w-6xl mx-auto text-center mb-14">
+      <h2 class="text-3xl font-bold text-on-surface mb-4">The Digital Atelier for Modern CAs</h2>
+      <p class="text-on-surface-variant max-w-xl mx-auto">Focus on advisory, not data entry. AI-powered platform handles the grunt work.</p>
+    </div>
+    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div class="bg-white p-8 rounded-xl shadow-sm hover:shadow-md transition-shadow group"><div class="w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform" style="background:rgba(0,91,191,0.08)"><span class="ms text-primary text-3xl">auto_awesome</span></div><h3 class="text-xl font-bold mb-3">Auto-sorting</h3><p class="text-on-surface-variant leading-relaxed">AI identifies GST Invoice, PAN Card, Bank Statement and files them in the right folder instantly.</p></div>
+      <div class="bg-white p-8 rounded-xl shadow-sm hover:shadow-md transition-shadow group"><div class="w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform" style="background:rgba(0,109,47,0.08)"><span class="ms text-green-700 text-3xl">document_scanner</span></div><h3 class="text-xl font-bold mb-3">OCR Scanning</h3><p class="text-on-surface-variant leading-relaxed">Extract text from blurry photos. Even handwritten parchis get converted to clean, searchable PDFs.</p></div>
+      <div class="bg-white p-8 rounded-xl shadow-sm hover:shadow-md transition-shadow group"><div class="w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform" style="background:#d6e3fb"><span class="ms text-primary text-3xl">history_edu</span></div><h3 class="text-xl font-bold mb-3">Audit Trail</h3><p class="text-on-surface-variant leading-relaxed">Every document timestamped. Know exactly when a client sent a file — full compliance protection.</p></div>
+    </div>
+  </section>
+  <section class="py-20 px-6">
+    <div class="max-w-6xl mx-auto flex flex-col lg:flex-row items-center gap-16">
+      <div class="flex-1">
+        <div class="text-green-700 font-bold tracking-widest text-xs uppercase mb-4 flex items-center gap-2"><span class="ms text-sm">chat</span> WhatsApp Sync</div>
+        <h2 class="text-4xl font-extrabold mb-6 leading-tight">The "DocDak" Contact Card</h2>
+        <p class="text-on-surface-variant text-lg mb-8 leading-relaxed">Clients don't want new apps. Give them a dedicated WhatsApp number — when they send a document, we catch it, scan it, and notify you.</p>
+        <ul class="space-y-4">
+          <li class="flex items-center gap-3"><span class="msf text-green-600">check_circle</span><span class="font-medium">No client-side app installation</span></li>
+          <li class="flex items-center gap-3"><span class="msf text-green-600">check_circle</span><span class="font-medium">Automatic receipt confirmation</span></li>
+          <li class="flex items-center gap-3"><span class="msf text-green-600">check_circle</span><span class="font-medium">Encrypted archival for tax audits</span></li>
+        </ul>
+      </div>
+      <div class="flex-1 grad rounded-3xl p-8 text-white text-center" style="min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+        <div style="font-size:44px;margin-bottom:12px">💬</div>
+        <h3 class="text-xl font-bold mb-2">"+91 " + CURRENT_USER.phone</h3>
+        <p style="opacity:.85;font-size:14px;margin-bottom:16px">Your dedicated DocDak WhatsApp number</p>
+        <div style="background:rgba(255,255,255,0.2);border-radius:12px;padding:10px 18px;font-size:13px;opacity:.9">14 new documents sorted today</div>
+      </div>
+    </div>
+  </section>
+  <section id="pricing" class="py-20 px-6" style="background:#f8f9fa">
+    <div class="max-w-6xl mx-auto text-center mb-14">
+      <h2 class="text-3xl font-bold text-on-surface mb-4">Simple, Transparent Pricing</h2>
+      <p class="text-on-surface-variant">Choose the plan that fits your practice scale.</p>
+    </div>
+    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div class="p-10 rounded-xl flex flex-col" style="background:#f3f4f5"><h3 class="text-lg font-bold mb-2">Entry</h3><div class="flex items-baseline gap-1 mb-6"><span class="text-4xl font-extrabold">Free</span></div><p class="text-on-surface-variant text-sm mb-8">For solo practitioners getting started.</p><ul class="space-y-3 mb-10 flex-grow"><li class="flex items-center gap-3 text-sm"><span class="ms text-primary text-sm">check</span>10 Clients</li><li class="flex items-center gap-3 text-sm"><span class="ms text-primary text-sm">check</span>10 OCR Scans/month</li><li class="flex items-center gap-3 text-sm"><span class="ms text-primary text-sm">check</span>Basic Document Portal</li><li class="flex items-center gap-3 text-sm"><span class="ms text-primary text-sm">check</span>Audit Trail</li></ul><button onclick="goPage('signup')" class="w-full py-3 rounded-full border font-bold" style="border-color:#c1c6d6">Get Started Free</button></div>
+      <div class="p-10 rounded-xl flex flex-col relative shadow-xl border-2" style="border-color:#005bbf;background:#fff"><div class="absolute -top-4 left-1/2 -translate-x-1/2 grad text-white text-xs font-bold px-4 py-1 rounded-full uppercase tracking-widest">Most Popular</div><h3 class="text-lg font-bold mb-2 text-primary">Growth</h3><div class="flex items-baseline gap-1 mb-1"><span class="text-4xl font-extrabold">₹999</span><span class="text-on-surface-variant text-sm">/mo</span></div><p class="text-on-surface-variant text-sm mb-8">Automation for growing audit practices.</p><ul class="space-y-3 mb-10 flex-grow"><li class="flex items-center gap-3 text-sm font-semibold"><span class="ms text-primary text-sm">check</span>Up to 50 Clients</li><li class="flex items-center gap-3 text-sm font-semibold"><span class="ms text-primary text-sm">check</span>AI-Powered OCR Engine</li><li class="flex items-center gap-3 text-sm font-semibold"><span class="ms text-primary text-sm">check</span>WhatsApp Reminders</li><li class="flex items-center gap-3 text-sm font-semibold"><span class="ms text-primary text-sm">check</span>Detailed Audit Trail</li><li class="flex items-center gap-3 text-sm font-semibold"><span class="ms text-primary text-sm">check</span>Team Access (3 users)</li></ul><button onclick="goPage('signup')" class="w-full py-3 rounded-full grad text-white font-bold hover:opacity-90 shadow-lg">Start 15-day Trial</button></div>
+      <div class="p-10 rounded-xl flex flex-col" style="background:#f3f4f5"><h3 class="text-lg font-bold mb-2">Enterprise</h3><div class="flex items-baseline gap-1 mb-1"><span class="text-4xl font-extrabold">₹2499</span><span class="text-on-surface-variant text-sm">/mo</span></div><p class="text-on-surface-variant text-sm mb-8">Unlimited scale for multi-partner firms.</p><ul class="space-y-3 mb-10 flex-grow"><li class="flex items-center gap-3 text-sm"><span class="ms text-primary text-sm">check</span>Unlimited Clients</li><li class="flex items-center gap-3 text-sm"><span class="ms text-primary text-sm">check</span>Full Team Access Control</li><li class="flex items-center gap-3 text-sm"><span class="ms text-primary text-sm">check</span>White-labeled Portal</li><li class="flex items-center gap-3 text-sm"><span class="ms text-primary text-sm">check</span>Priority Support</li></ul><button class="w-full py-3 rounded-full border font-bold" style="border-color:#c1c6d6">Contact Sales</button></div>
+    </div>
+  </section>
+  <section class="py-20 px-6"><div class="max-w-6xl mx-auto rounded-3xl p-12 text-center relative overflow-hidden" style="background:#191c1d;color:#f8f9fa"><div class="absolute top-0 right-0 w-64 h-64 rounded-full blur-[100px]" style="background:rgba(0,91,191,0.2)"></div><div class="relative z-10"><h2 class="text-4xl font-extrabold mb-6">Ready to reclaim your time?</h2><p class="text-lg max-w-2xl mx-auto mb-10" style="color:#c1c6d6">Join thousands of CAs who have automated their document collection.</p><button onclick="goPage('signup')" class="grad text-white px-10 py-5 rounded-full text-xl font-bold hover:opacity-90 shadow-2xl">Create Your Free Account</button></div></div></section>
+  <footer class="py-12 px-6" style="background:#f3f4f5"><div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4"><div class="flex items-center gap-2"><div class="w-7 h-7 grad rounded-lg flex items-center justify-center"><span class="ms text-white text-base">account_balance_wallet</span></div><span class="font-extrabold">DocDak</span></div><p class="text-sm text-on-surface-variant">© 2026 DocDak. Made in Ahmedabad 🇮🇳</p></div></footer>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- LOGIN PAGE -->
+<!-- ════════════════════════════════════════════ -->
+<div id="page-login" class="page" style="min-height:100vh;background:#f8f9fa;align-items:center;justify-content:center">
+  <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-12 items-center px-6 py-12">
+    <div class="hidden lg:flex flex-col space-y-8 pr-12">
+      <div><div class="flex items-center gap-3 mb-6"><div class="w-10 h-10 grad rounded-xl flex items-center justify-center"><span class="msf text-white">account_balance_wallet</span></div><span class="text-2xl font-extrabold">DocDak</span></div><h1 class="text-4xl font-extrabold leading-tight mb-6">The Digital Atelier for <span class="text-primary">Modern CAs.</span></h1><p class="text-lg text-on-surface-variant leading-relaxed">Manage your practice with editorial elegance and secure WhatsApp integration.</p></div>
+      <div class="grid grid-cols-2 gap-4"><div class="p-6 rounded-xl border" style="background:#f3f4f5;border-color:#e1e3e4"><span class="ms text-primary mb-3 block">verified_user</span><h3 class="font-bold mb-1">Bank-Grade Security</h3><p class="text-sm text-on-surface-variant">Client data encrypted with enterprise-level protocols.</p></div><div class="p-6 rounded-xl border" style="background:#f3f4f5;border-color:#e1e3e4"><span class="ms text-green-700 mb-3 block">chat_bubble</span><h3 class="font-bold mb-1">WhatsApp Sync</h3><p class="text-sm text-on-surface-variant">Automated document collection via DocDak Sync.</p></div></div>
+    </div>
+    <div class="w-full">
+      <div class="glass p-8 rounded-3xl shadow-2xl border" style="border-color:#e1e3e4">
+        <div class="text-center mb-8"><h2 class="text-2xl font-bold mb-2">Welcome Back</h2><p class="text-on-surface-variant text-sm">Access your digital workspace</p></div>
+        <div class="space-y-5" id="login-form">
+          <div id="login-email-field"><label class="text-xs font-bold tracking-widest uppercase text-on-surface-variant block mb-1.5">Email Address</label><div class="relative"><span class="ms absolute left-4 top-3 text-on-surface-variant">mail</span><input type="email" id="login-email" placeholder="name@firm.com" class="w-full pl-12 pr-4 py-3 rounded-xl text-sm" style="background:#f3f4f5;border:none"/></div><p class="err-msg">Please enter a valid email address</p></div>
+          <div id="login-pass-field"><label class="text-xs font-bold tracking-widest uppercase text-on-surface-variant block mb-1.5">Password</label><div class="relative"><span class="ms absolute left-4 top-3 text-on-surface-variant">lock</span><input type="password" id="login-pass" placeholder="••••••••" class="w-full pl-12 pr-4 py-3 rounded-xl text-sm" style="background:#f3f4f5;border:none"/></div><p class="err-msg">Password is required</p></div>
+          <button onclick="doLogin()" id="login-btn" class="w-full grad py-4 rounded-xl text-white font-bold shadow-lg flex items-center justify-center gap-2 hover:opacity-90">Sign In <span class="ms">arrow_forward</span></button>
+        </div>
+        <div class="relative my-6"><div class="absolute inset-0 flex items-center"><div class="w-full border-t" style="border-color:#e1e3e4"></div></div><div class="relative flex justify-center text-xs uppercase"><span class="px-4 text-on-surface-variant font-medium tracking-widest" style="background:rgba(255,255,255,0.85)">Or continue with</span></div></div>
+        <button onclick="goPage('dashboard')" class="w-full py-3 rounded-xl border font-semibold text-on-surface flex items-center justify-center gap-3" style="border-color:#c1c6d6">
+          <svg width="20" height="20" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.26.81-.58z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          Continue with Google
+        </button>
+        <p class="mt-6 text-center text-sm text-on-surface-variant">Don't have an account? <button onclick="goPage('signup')" class="text-primary font-bold hover:underline">Get started</button></p>
+        <p class="mt-3 text-center text-sm"><button onclick="goPage('landing')" class="text-on-surface-variant hover:text-primary">← Back to home</button></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SIGNUP PAGE -->
+<!-- ════════════════════════════════════════════ -->
+<div id="page-signup" class="page" style="min-height:100vh;background:#f8f9fa;align-items:center;justify-content:center">
+  <div class="w-full max-w-lg px-6 py-12">
+    <div class="glass p-8 rounded-3xl shadow-2xl border" style="border-color:#e1e3e4">
+      <div class="flex justify-between items-start mb-8"><div><h2 class="text-2xl font-bold mb-2">Create Atelier</h2><p class="text-on-surface-variant text-sm">Join the network of digital CAs</p></div><span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-green-700 text-xs font-bold tracking-widest uppercase rounded-full border" style="background:rgba(0,109,47,0.08);border-color:rgba(0,109,47,0.2)"><span class="ms text-xs">auto_awesome</span> 15-Day Free Trial</span></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div id="su-name-f"><label class="text-xs font-bold tracking-widest uppercase text-on-surface-variant block mb-1.5">Full Name</label><input id="su-name" type="text" placeholder="Your full name" class="w-full px-4 py-3 rounded-xl text-sm" style="background:#f3f4f5;border:none"/><p class="err-msg">Name is required</p></div>
+        <div id="su-firm-f"><label class="text-xs font-bold tracking-widest uppercase text-on-surface-variant block mb-1.5">Firm Name</label><input id="su-firm" type="text" placeholder="Sharma & Co." class="w-full px-4 py-3 rounded-xl text-sm" style="background:#f3f4f5;border:none"/><p class="err-msg">Firm name is required</p></div>
+        <div id="su-phone-f"><label class="text-xs font-bold tracking-widest uppercase text-on-surface-variant block mb-1.5">Phone</label><input id="su-phone" type="tel" placeholder="+91 XXXXX XXXXX" class="w-full px-4 py-3 rounded-xl text-sm" style="background:#f3f4f5;border:none"/><p class="err-msg">Phone is required</p></div>
+        <div><label class="text-xs font-bold tracking-widest uppercase text-on-surface-variant block mb-1.5">City</label><input type="text" placeholder="Ahmedabad" class="w-full px-4 py-3 rounded-xl text-sm" style="background:#f3f4f5;border:none"/></div>
+        <div class="col-span-2" id="su-email-f"><label class="text-xs font-bold tracking-widest uppercase text-on-surface-variant block mb-1.5">Email</label><input id="su-email" type="email" placeholder="you@yourfirm.com" class="w-full px-4 py-3 rounded-xl text-sm" style="background:#f3f4f5;border:none"/><p class="err-msg">Valid email is required</p></div>
+        <div class="col-span-2" id="su-pass-f"><label class="text-xs font-bold tracking-widest uppercase text-on-surface-variant block mb-1.5">Password</label><input id="su-pass" type="password" placeholder="Create a strong password (min 6 chars)" class="w-full px-4 py-3 rounded-xl text-sm" style="background:#f3f4f5;border:none"/><p class="err-msg">Password must be at least 6 characters</p></div>
+      </div>
+      <button onclick="doSignup()" id="signup-btn" class="w-full grad py-4 rounded-xl text-white font-bold mt-6 shadow-lg hover:opacity-90">Start 15-Day Free Trial →</button>
+      <p class="mt-4 text-center text-xs text-on-surface-variant">By signing up, you agree to our Terms & Privacy Policy.</p>
+      <p class="mt-3 text-center text-sm text-on-surface-variant">Already have an account? <button onclick="goPage('login')" class="text-primary font-bold hover:underline">Sign in</button></p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- APP DASHBOARD (all tabs inside) -->
+<!-- ════════════════════════════════════════════ -->
+<div id="page-dashboard" class="page" style="flex-direction:row;min-height:100vh">
+  <!-- SIDEBAR -->
+  <aside style="width:240px;min-height:100vh;position:sticky;top:0;background:#f8f9fa;display:flex;flex-direction:column;flex-shrink:0;border-right:1px solid #f1f1f1">
+    <div style="padding:20px 20px 16px">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 grad rounded-xl flex items-center justify-center"><span class="msf text-white text-base">account_balance</span></div>
+        <div><div class="text-base font-extrabold" style="color:#1e40af;line-height:1.1">DocDak</div><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#94a3b8">Digital Atelier</div></div>
+      </div>
+    </div>
+    <nav style="flex:1;padding:0 8px;display:flex;flex-direction:column;gap:2px">
+      <div class="si" id="nav-dashboard" onclick="tab('dashboard')"><span class="ms">dashboard</span><span>Dashboard</span></div>
+      <div class="si" id="nav-clients" onclick="tab('clients')"><span class="ms">group</span><span>Clients</span></div>
+      <div class="si" id="nav-documents" onclick="tab('documents')"><span class="ms">description</span><span>Documents</span></div>
+      <div class="si" id="nav-scan" onclick="tab('scan')"><span class="ms">document_scanner</span><span>Scan & Upload</span></div>
+      <div class="si" id="nav-reports" onclick="tab('reports')"><span class="ms">analytics</span><span>Reports</span></div>
+      <div class="si" id="nav-settings" onclick="tab('settings')"><span class="ms">settings</span><span>Settings</span></div>
+      <div class="si" id="nav-subscription" onclick="tab('subscription')"><span class="ms">credit_card</span><span>Subscription</span></div>
+    </nav>
+    <div style="padding:14px">
+      <div style="background:rgba(0,91,191,0.06);border:1px solid rgba(0,91,191,0.12);border-radius:12px;padding:12px 14px">
+        <div style="font-size:11px;font-weight:700;color:#005bbf;margin-bottom:3px">WhatsApp Sync</div>
+        <div id="sidebar-wa-num" style="font-size:12px;color:#414754">Loading...</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span style="width:7px;height:7px;border-radius:50%;background:#006d2f;display:inline-block" class="pulse"></span><span style="font-size:11px;color:#006d2f;font-weight:600">Live</span></div>
+      </div>
+      <button onclick="goPage('landing')" style="width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;border-radius:10px;font-size:13px;font-weight:500;color:#414754;border:1px solid #e1e3e4;background:white;cursor:pointer"><span class="ms text-sm">logout</span>Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+    <!-- TOPBAR -->
+    <header class="glass border-b border-slate-100 sticky top-0 z-30" style="height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 24px">
+      <div style="display:flex;align-items:center;gap:8px;background:#f3f4f5;border-radius:999px;padding:8px 14px">
+        <span class="ms text-on-surface-variant text-base">search</span>
+        <input id="global-search" oninput="globalSearch(this.value)" class="bg-transparent text-sm outline-none" style="width:220px;border:none" placeholder="Search clients, documents..."/>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button onclick="showToast('No new notifications','info')" style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:none;background:none;cursor:pointer"><span class="ms text-on-surface-variant">notifications</span><span style="position:absolute;top:6px;right:6px;width:7px;height:7px;background:#ba1a1a;border-radius:50%;border:1.5px solid white"></span></button>
+        <div class="w-8 h-8 grad rounded-full flex items-center justify-center text-white text-xs font-bold" style="cursor:pointer">CA</div>
+        <div><div id="topbar-name" style="font-size:12px;font-weight:700;color:#191c1d">—</div><div id="topbar-role" style="font-size:10px;color:#414754;text-transform:uppercase;letter-spacing:.04em">—</div></div>
+      </div>
+    </header>
+
+    <div style="flex:1;overflow-y:auto">
+
+      <!-- ── DASHBOARD TAB ── -->
+      <div id="tab-dashboard" style="padding:28px;display:block" class="fade">
+        <div style="margin-bottom:20px"><h2 id="dash-greeting" style="font-size:22px;font-weight:800;color:#191c1d;margin:0">Welcome back 👋</h2><p style="font-size:13px;color:#414754;margin:4px 0 0">Here's what's happening in your practice today.</p></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+          <div style="background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="width:34px;height:34px;background:rgba(0,91,191,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><span class="ms text-primary">people</span></div><div id="stat-clients" style="font-size:26px;font-weight:800;color:#191c1d">—</div><div style="font-size:11px;font-weight:600;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-top:3px">Total Clients</div><div id="stat-clients-sub" style="font-size:11px;color:#006d2f;margin-top:5px;font-weight:500">—</div></div>
+          <div style="background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="width:34px;height:34px;background:rgba(0,109,47,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><span class="ms text-green-700">folder</span></div><div id="stat-docs" style="font-size:26px;font-weight:800;color:#191c1d">—</div><div style="font-size:11px;font-weight:600;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-top:3px">Docs This Month</div><div id="stat-docs-sub" style="font-size:11px;color:#006d2f;margin-top:5px;font-weight:500">—</div></div>
+          <div style="background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="width:34px;height:34px;background:rgba(186,26,26,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><span class="ms text-red-600">pending_actions</span></div><div id="stat-pending" style="font-size:26px;font-weight:800;color:#191c1d">—</div><div style="font-size:11px;font-weight:600;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-top:3px">Pending Docs</div><div id="stat-pending-sub" style="font-size:11px;color:#ba1a1a;margin-top:5px;font-weight:500">—</div></div>
+          <div style="background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="width:34px;height:34px;background:rgba(82,95,115,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><span class="ms text-secondary">cloud</span></div><div id="stat-storage" style="font-size:26px;font-weight:800;color:#191c1d">—</div><div style="font-size:11px;font-weight:600;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-top:3px">Storage Used</div><div id="stat-storage-sub" style="font-size:11px;color:#414754;margin-top:5px">—</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 310px;gap:14px">
+          <div style="background:white;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);overflow:hidden">
+            <div style="padding:14px 18px;border-bottom:1px solid #f1f1f1;display:flex;align-items:center;justify-content:space-between"><span style="font-size:14px;font-weight:700">Recent Clients</span><button onclick="tab('clients')" style="font-size:12px;color:#005bbf;font-weight:600;background:none;border:none;cursor:pointer">View all</button></div>
+            <table style="width:100%;border-collapse:collapse">
+              <thead><tr style="background:#f8f9fa"><th style="text-align:left;padding:9px 18px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Client Name</th><th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Phone</th><th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Last Document</th><th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Status</th></tr></thead>
+              <tbody id="dash-tbody"></tbody>
+            </table>
+          </div>
+          <div style="background:white;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);display:flex;flex-direction:column">
+            <div style="padding:14px 18px;border-bottom:1px solid #f1f1f1"><span style="font-size:14px;font-weight:700">Recent Activity</span></div>
+            <div style="padding:10px;flex:1" id="activity-feed"></div>
+            <div style="padding:10px;border-top:1px solid #f1f1f1"><button onclick="tab('scan')" class="w-full grad text-white text-sm font-bold py-2.5 rounded-full flex items-center justify-center gap-2 hover:opacity-90"><span class="ms text-base">document_scanner</span>Scan New Document</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CLIENTS TAB ── -->
+      <div id="tab-clients" style="padding:28px;display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+          <div><h2 style="font-size:22px;font-weight:800;color:#191c1d;margin:0">Client Directory</h2><p style="font-size:13px;color:#414754;margin:4px 0 0">Manage your professional relationships.</p></div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <input oninput="filterClients(this.value)" placeholder="Search clients..." style="background:#f3f4f5;border:none;padding:8px 16px;border-radius:999px;font-size:13px;width:190px"/>
+            <button onclick="openModal('add-client-modal')" class="grad text-white text-sm font-bold px-4 py-2 rounded-full flex items-center gap-2 hover:opacity-90"><span class="ms text-base">add</span>Add Client</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
+          <div style="background:white;border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Total</div><div id="cl-stat-total" style="font-size:20px;font-weight:800;color:#191c1d">—</div></div>
+          <div style="background:white;border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Active</div><div id="cl-stat-active" style="font-size:20px;font-weight:800;color:#191c1d">—</div></div>
+          <div style="background:white;border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Pending</div><div id="cl-stat-pending" style="font-size:20px;font-weight:800;color:#191c1d">—</div></div>
+          <div style="background:white;border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Overdue</div><div id="cl-stat-overdue" style="font-size:20px;font-weight:800;color:#191c1d">—</div></div>
+        </div>
+        <div style="background:white;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);overflow:hidden">
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#f8f9fa"><th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Client Name</th><th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Phone</th><th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">GSTIN</th><th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Docs</th><th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Last Activity</th><th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Status</th><th style="padding:11px 14px"></th></tr></thead>
+            <tbody id="clients-tbody"></tbody>
+          </table>
+          <div id="clients-empty" style="display:none;padding:48px;text-align:center;color:#414754"><span class="ms" style="font-size:40px;display:block;margin-bottom:10px;opacity:.3">people</span><p style="font-size:14px;font-weight:600;margin:0">No clients found</p><p style="font-size:12px;margin:6px 0 0;opacity:.6">Try a different search or add a new client</p></div>
+        </div>
+      </div>
+
+      <!-- ── CLIENT DETAIL TAB ── -->
+      <div id="tab-client-detail" style="padding:28px;display:none">
+        <button onclick="tab('clients')" style="display:flex;align-items:center;gap:6px;font-size:13px;color:#414754;background:none;border:none;cursor:pointer;margin-bottom:18px;padding:0"><span class="ms text-base">arrow_back</span>Back to Clients</button>
+        <div id="client-detail-content"></div>
+      </div>
+
+      <!-- ── DOCUMENTS TAB ── -->
+      <div id="tab-documents" style="padding:28px;display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+          <div><h2 style="font-size:22px;font-weight:800;color:#191c1d;margin:0">Documents Repository</h2><p style="font-size:13px;color:#414754;margin:4px 0 0">Unified view of all filings.</p></div>
+          <div style="display:flex;gap:10px">
+            <button onclick="showToast('Bulk download started','success')" style="display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;background:#e7e8e9;border:none;cursor:pointer"><span class="ms text-base">download</span>Bulk Download</button>
+            <button onclick="tab('scan')" class="grad text-white text-sm font-bold px-4 py-2 rounded-full flex items-center gap-2 hover:opacity-90"><span class="ms text-base">upload_file</span>New Upload</button>
+          </div>
+        </div>
+        <div style="background:#f3f4f5;border-radius:12px;padding:14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+          <div><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Search</label><input id="doc-search" oninput="filterDocs()" placeholder="Search files..." style="width:100%;background:white;border:none;padding:8px 12px;border-radius:8px;font-size:13px"/></div>
+          <div><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Client</label><select id="doc-client" onchange="filterDocs()" style="width:100%;background:white;border:none;padding:8px 12px;border-radius:8px;font-size:13px"><option value="">All Clients</option></select></div>
+          <div><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Doc Type</label><select id="doc-type" onchange="filterDocs()" style="width:100%;background:white;border:none;padding:8px 12px;border-radius:8px;font-size:13px"><option value="">All Types</option><option>GST Invoice</option><option>Bank Statement</option><option>PAN Card</option><option>Purchase Bill</option><option>TDS Certificate</option><option>GST Return</option><option>Aadhaar</option></select></div>
+          <div><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Status</label><select id="doc-status" onchange="filterDocs()" style="width:100%;background:white;border:none;padding:8px 12px;border-radius:8px;font-size:13px"><option value="">All Status</option><option>processed</option><option>pending</option><option>overdue</option></select></div>
+        </div>
+        <div style="background:white;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);overflow:hidden">
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#f8f9fa">
+              <th style="padding:11px 14px;text-align:left"><input type="checkbox" id="select-all" onchange="toggleSelectAll(this)" style="width:14px;height:14px;accent-color:#005bbf"/></th>
+              <th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">File Name</th>
+              <th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Client</th>
+              <th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Type</th>
+              <th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Date</th>
+              <th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Size</th>
+              <th style="text-align:left;padding:11px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Status</th>
+              <th style="padding:11px 14px"></th>
+            </tr></thead>
+            <tbody id="docs-tbody"></tbody>
+          </table>
+          <div id="docs-empty" style="display:none;padding:48px;text-align:center;color:#414754"><span class="ms" style="font-size:40px;display:block;margin-bottom:10px;opacity:.3">folder_open</span><p style="font-size:14px;font-weight:600;margin:0">No documents found</p><p style="font-size:12px;margin:6px 0 0;opacity:.6">Try changing the filters or upload a new document</p></div>
+        </div>
+      </div>
+
+      <!-- ── SCAN TAB ── -->
+      <div id="tab-scan" style="padding:28px;display:none">
+        <div style="margin-bottom:18px"><h2 style="font-size:22px;font-weight:800;color:#191c1d;margin:0">Scan & Upload</h2><p style="font-size:13px;color:#414754;margin:4px 0 0">Digitize physical receipts and automate GST entries instantly.</p></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+          <!-- Left -->
+          <div>
+            <div style="background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.06);margin-bottom:12px">
+              <h3 style="font-size:14px;font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:6px"><span class="ms text-primary">upload_file</span>Upload Document</h3>
+              <div class="dz" id="drop-zone" style="border-radius:12px;padding:28px;text-align:center;cursor:pointer" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="handleDrop(event)">
+                <input type="file" id="file-input" accept="image/*,.pdf" style="display:none" onchange="handleFile(this.files[0])"/>
+                <div id="drop-preview">
+                  <span class="ms text-on-surface-variant" style="font-size:38px;display:block;margin-bottom:6px">cloud_upload</span>
+                  <p style="font-size:14px;font-weight:600;color:#414754;margin:0">Drag & drop or click to upload</p>
+                  <p style="font-size:12px;color:#727785;margin:3px 0 0">JPG, PNG, PDF · Max 10MB</p>
+                </div>
+              </div>
+              <div id="file-name-row" style="font-size:12px;color:#414754;margin-top:8px;display:none;align-items:center;gap:4px"></div>
+              <div style="background:#f3f4f5;border-radius:10px;padding:12px 14px;margin-top:12px;display:flex;align-items:center;gap:12px">
+                <div style="background:rgba(37,211,102,0.1);padding:8px;border-radius:8px"><svg width="24" height="24" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></div>
+                <div><div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.08em">WhatsApp Forward</div><div id="scan-wa-num" style="font-size:16px;font-weight:700;font-family:monospace;color:#191c1d">Loading...</div><div style="font-size:11px;color:#414754">Auto-links to your DocDak account</div></div>
+              </div>
+            </div>
+            <div style="background:white;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06);margin-bottom:12px">
+              <label style="font-size:13px;font-weight:700;display:block;margin-bottom:8px">Assign to Client</label>
+              <select id="assign-client" style="width:100%;background:#f3f4f5;border:none;padding:10px 12px;border-radius:8px;font-size:13px">
+                <option value="">— Select Client —</option>
+                
+              </select>
+            </div>
+            <button id="scan-btn" onclick="doScan()" disabled style="width:100%;background:#c1c6d6;color:white;padding:13px;border-radius:999px;font-weight:700;font-size:14px;border:none;cursor:not-allowed;display:flex;align-items:center;justify-content:center;gap:8px">
+              <span class="ms">document_scanner</span>Scan with OCR
+            </button>
+            <!-- Feature 3: Usage limit badge — shown for free plan users -->
+            <div id="scan-usage-badge" style="display:none;margin-top:8px;text-align:center;font-size:12px;color:#414754">
+              <span id="scan-usage-text"></span>
+              &nbsp;<button onclick="tab('subscription')" style="font-size:12px;color:#005bbf;font-weight:700;background:none;border:none;cursor:pointer;padding:0">Upgrade →</button>
+            </div>
+            <!-- Feature 3: Upgrade prompt — shown when limit is reached -->
+            <div id="scan-limit-banner" style="display:none;margin-top:10px;background:rgba(186,26,26,0.08);border:1px solid rgba(186,26,26,0.2);border-radius:10px;padding:12px 14px;font-size:13px;color:#ba1a1a;font-weight:600;text-align:center">
+              <span class="ms" style="vertical-align:middle;margin-right:4px">lock</span>
+              Free plan limit reached (3 scans).
+              <button onclick="tab('subscription')" style="color:#ba1a1a;font-weight:800;background:none;border:none;cursor:pointer;text-decoration:underline;font-size:13px">Upgrade to Pro</button>
+              for unlimited scans.
+            </div>
+          </div>
+          <!-- Right -->
+          <div>
+            <div id="scan-placeholder" style="background:white;border-radius:12px;padding:44px;text-align:center;color:#414754;box-shadow:0 1px 4px rgba(0,0,0,0.06)">
+              <span class="ms" style="font-size:44px;display:block;margin-bottom:10px;opacity:.2">document_scanner</span>
+              <p style="font-size:14px;font-weight:600;margin:0">Upload a document and click Scan</p>
+              <p style="font-size:12px;margin:6px 0 0;opacity:.6">Supports bills, invoices, PAN, Aadhaar, bank statements</p>
+            </div>
+            <div id="scan-results" style="display:none;flex-direction:column;gap:12px">
+              <div style="background:white;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06)">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="font-size:14px;font-weight:700;margin:0;display:flex;align-items:center;gap:6px"><span class="ms text-primary">text_fields</span>Extracted Text</h3><span style="font-size:11px;font-weight:700;background:rgba(0,109,47,0.1);color:#006d2f;padding:3px 8px;border-radius:999px">OCR Ready</span></div>
+                <textarea id="raw-text" rows="5" style="width:100%;font-family:monospace;font-size:12px;background:#f3f4f5;border:none;border-radius:8px;padding:10px;resize:none;box-sizing:border-box"></textarea>
+                <button id="convert-btn" onclick="doConvert()" style="width:100%;margin-top:10px;padding:11px;border-radius:999px;border:2px solid #005bbf;color:#005bbf;font-weight:700;font-size:13px;background:white;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><span class="msf">auto_awesome</span>Convert to Clean Bill</button>
+              </div>
+              <div id="clean-bill-card" style="display:none;background:white;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06)">
+                <h3 style="font-size:14px;font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:6px"><span class="ms text-green-700">receipt_long</span>Clean Bill Preview</h3>
+                <pre id="clean-bill-text" style="font-size:12px;font-family:monospace;background:#f3f4f5;border-radius:8px;padding:12px;white-space:pre-wrap;margin:0;line-height:1.6"></pre>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+                  <button id="save-pdf-btn" onclick="savePDF()" style="padding:11px;border-radius:999px;background:#006d2f;color:white;font-weight:700;font-size:13px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><span class="ms">picture_as_pdf</span>Save as PDF</button>
+                  <button id="save-client-btn" onclick="saveToClient()" style="padding:11px;border-radius:999px;font-weight:700;font-size:13px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#005bbf,#1a73e8);color:white"><span class="ms">save</span>Save to Client</button>
+                </div>
+                <!-- Feature 1: WhatsApp share button — shown after Save to Client succeeds -->
+                <div id="wa-share-row" style="display:none;margin-top:10px">
+                  <a id="wa-share-btn" href="#" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px;border-radius:999px;background:#25D366;color:white;font-weight:700;font-size:13px;text-decoration:none">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                    Send via WhatsApp
+                  </a>
+                </div>
+                <div id="saved-msg" style="display:none;margin-top:10px;background:rgba(0,109,47,0.08);border-radius:8px;padding:10px 14px;font-size:13px;color:#006d2f;font-weight:600;display:flex;align-items:center;gap:6px"><span class="msf">check_circle</span><span id="saved-text"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── REPORTS TAB ── -->
+      <div id="tab-reports" style="padding:28px;display:none">
+        <div style="margin-bottom:20px"><h2 style="font-size:22px;font-weight:800;color:#191c1d;margin:0">Intelligence Report</h2><p style="font-size:13px;color:#414754;margin:4px 0 0">Monitor processing efficiency and client compliance metrics.</p></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px">
+          <div style="background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px"><div style="width:34px;height:34px;background:rgba(0,91,191,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center"><span class="msf text-primary">inventory_2</span></div><span id="rpt-total-pct" style="font-size:11px;font-weight:700;background:rgba(0,109,47,0.1);color:#006d2f;padding:3px 8px;border-radius:999px">—</span></div><div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Total Docs Processed</div><div id="rpt-total" style="font-size:30px;font-weight:800;color:#191c1d">—</div><div style="height:4px;background:#f3f4f5;border-radius:4px;margin-top:10px;overflow:hidden"><div id="rpt-total-bar" style="height:100%;background:#005bbf;width:0%;border-radius:4px"></div></div></div>
+          <div style="background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.06)"><div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px"><div style="width:34px;height:34px;background:rgba(82,95,115,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center"><span class="msf text-secondary">calendar_month</span></div><span id="rpt-month-label" style="font-size:11px;color:#414754">—</span></div><div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">This Month</div><div id="rpt-month" style="font-size:30px;font-weight:800;color:#191c1d">—</div><div id="rpt-month-sub" style="font-size:12px;color:#414754;margin-top:6px;font-style:italic">—</div></div>
+          <div style="background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.06);border-left:4px solid #ba1a1a"><div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px"><div style="width:34px;height:34px;background:rgba(186,26,26,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center"><span class="msf text-red-600">error</span></div></div><div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Pending Follow-up</div><div id="rpt-pending" style="font-size:30px;font-weight:800;color:#191c1d">—</div><div id="rpt-pending-sub" style="font-size:12px;color:#ba1a1a;font-weight:600;margin-top:6px">—</div></div>
+        </div>
+        <div style="background:white;border-radius:12px;padding:22px;box-shadow:0 1px 4px rgba(0,0,0,0.06);margin-bottom:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px"><h3 style="font-size:15px;font-weight:700;margin:0">Documents Received Per Month</h3><select style="background:#f3f4f5;border:none;padding:6px 12px;border-radius:8px;font-size:13px"><option>Last 6 Months</option><option>Last 12 Months</option></select></div>
+          <div style="display:flex;align-items:flex-end;gap:12px;height:150px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px"><div class="cb" style="width:100%;height:33%"></div><span style="font-size:11px;color:#414754">Jan</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px"><div class="cb" style="width:100%;height:41%"></div><span style="font-size:11px;color:#414754">Feb</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px"><div class="cb" style="width:100%;height:50%"></div><span style="font-size:11px;color:#414754">Mar</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px"><div class="cb" style="width:100%;height:62%"></div><span style="font-size:11px;color:#414754">Apr</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px"><div class="cb" style="width:100%;height:80%"></div><span style="font-size:11px;color:#414754">May</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px"><div class="cb" style="width:100%;height:100%"></div><span style="font-size:11px;color:#414754">Jun</span></div>
+          </div>
+        </div>
+        <div style="background:white;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);overflow:hidden">
+          <div style="padding:14px 18px;border-bottom:1px solid #f1f1f1"><h3 style="font-size:14px;font-weight:700;margin:0">Client-wise Document Count</h3></div>
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#f8f9fa"><th style="text-align:left;padding:9px 18px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Client</th><th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Total Docs</th><th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">This Month</th><th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Pending</th><th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Progress</th></tr></thead>
+            <tbody id="rpt-clients-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS TAB ── -->
+      <div id="tab-settings" style="padding:28px;display:none">
+        <div style="margin-bottom:20px"><h2 style="font-size:22px;font-weight:800;color:#191c1d;margin:0">Workspace Settings</h2><p style="font-size:13px;color:#414754;margin:4px 0 0">Manage configuration, team, and billing.</p></div>
+        <div style="display:grid;grid-template-columns:190px 1fr;gap:20px">
+          <nav style="display:flex;flex-direction:column;gap:4px;position:sticky;top:80px">
+            <a href="#s-profile" style="padding:9px 12px;border-radius:8px;font-size:13px;font-weight:600;background:#eff4ff;color:#005bbf;display:flex;align-items:center;gap:8px;text-decoration:none"><span class="ms text-base">person</span>Profile</a>
+            <a href="#s-whatsapp" style="padding:9px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#414754;display:flex;align-items:center;gap:8px;text-decoration:none"><span class="ms text-base">message</span>WhatsApp Setup</a>
+            <a href="#s-team" style="padding:9px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#414754;display:flex;align-items:center;gap:8px;text-decoration:none"><span class="ms text-base">group</span>Team Members</a>
+            <a href="#s-notif" style="padding:9px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#414754;display:flex;align-items:center;gap:8px;text-decoration:none"><span class="ms text-base">notifications</span>Notifications</a>
+            <a onclick="tab('subscription')" href="#" style="padding:9px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#414754;display:flex;align-items:center;gap:8px;text-decoration:none"><span class="ms text-base">credit_card</span>Subscription</a>
+          </nav>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div id="s-profile" style="background:white;border-radius:12px;padding:22px;box-shadow:0 1px 4px rgba(0,0,0,0.06)">
+              <h3 style="font-size:15px;font-weight:700;margin:0 0 18px;display:flex;align-items:center;gap:8px"><span class="ms text-primary">badge</span>Profile Information</h3>
+              <div style="display:flex;align-items:center;gap:18px;margin-bottom:18px">
+                <div style="width:72px;height:72px;border-radius:14px;background:linear-gradient(135deg,#005bbf,#1a73e8);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:white;position:relative;flex-shrink:0"><span id="profile-initials">?</span><button style="position:absolute;bottom:-5px;right:-5px;background:#005bbf;color:white;border:none;border-radius:7px;padding:3px;cursor:pointer"><span class="ms" style="font-size:13px">edit</span></button></div>
+                <div><div id="profile-name" style="font-size:17px;font-weight:700;color:#191c1d">—</div><div id="profile-firm" style="font-size:13px;color:#414754">—</div><div id="profile-plan" style="font-size:12px;color:#006d2f;font-weight:600;margin-top:3px">—</div></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Full Name</label><input id="settings-name" style="width:100%;background:#f3f4f5;border:none;padding:9px 12px;border-radius:8px;font-size:13px"/></div>
+                <div><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Firm Name</label><input id="settings-firm" style="width:100%;background:#f3f4f5;border:none;padding:9px 12px;border-radius:8px;font-size:13px"/></div>
+                <div><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Email</label><input id="settings-email" style="width:100%;background:#f3f4f5;border:none;padding:9px 12px;border-radius:8px;font-size:13px"/></div>
+                <div><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Phone</label><input id="settings-phone" style="width:100%;background:#f3f4f5;border:none;padding:9px 12px;border-radius:8px;font-size:13px"/></div>
+              </div>
+              <button onclick="showToast('Profile saved successfully!','success')" class="grad text-white text-sm font-bold px-6 py-2.5 rounded-full mt-4 hover:opacity-90">Save Changes</button>
+            </div>
+            <div id="s-whatsapp" style="background:white;border-radius:12px;padding:22px;box-shadow:0 1px 4px rgba(0,0,0,0.06)">
+              <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;display:flex;align-items:center;gap:8px"><span class="ms text-green-700">message</span>WhatsApp Setup</h3>
+              <div style="background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.2);border-radius:12px;padding:18px;text-align:center;margin-bottom:12px">
+                <div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Your Dedicated DocDak Number</div>
+                <div id="settings-wa-num" style="font-size:26px;font-weight:800;font-family:monospace;color:#006d2f;margin-bottom:6px">Loading...</div>
+                <div style="font-size:13px;color:#414754;margin-bottom:10px">Share this with all your clients!</div>
+                <button onclick="copyNumber()" style="background:#006d2f;color:white;padding:7px 18px;border-radius:999px;font-size:13px;font-weight:700;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px"><span class="ms text-sm">content_copy</span>Copy Number</button>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #f1f1f1"><div><div style="font-size:13px;font-weight:600">Auto-confirmation messages</div><div style="font-size:12px;color:#414754">Send receipt when client uploads a doc</div></div><label class="tog"><input type="checkbox" checked/><span class="sl"></span></label></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #f1f1f1"><div><div style="font-size:13px;font-weight:600">Smart reminders</div><div style="font-size:12px;color:#414754">Automatically chase missing documents</div></div><label class="tog"><input type="checkbox" checked/><span class="sl"></span></label></div>
+            </div>
+            <div id="s-team" style="background:white;border-radius:12px;padding:22px;box-shadow:0 1px 4px rgba(0,0,0,0.06)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><h3 style="font-size:15px;font-weight:700;margin:0;display:flex;align-items:center;gap:8px"><span class="ms text-primary">group</span>Team Members</h3><button onclick="showToast('Invite link copied!','success')" class="grad text-white text-sm font-bold px-4 py-2 rounded-full hover:opacity-90">+ Invite Member</button></div>
+              <div>
+                <div id="team-members-list"><div style="padding:20px;text-align:center;color:#414754;font-size:13px;opacity:.6">Loading team…</div></div>
+              </div>
+            </div>
+            <div id="s-notif" style="background:white;border-radius:12px;padding:22px;box-shadow:0 1px 4px rgba(0,0,0,0.06)">
+              <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;display:flex;align-items:center;gap:8px"><span class="ms text-primary">notifications</span>Notifications</h3>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f1f1"><div><div style="font-size:13px;font-weight:600">New document received</div><div style="font-size:12px;color:#414754">Alert when a client sends a document</div></div><label class="tog"><input type="checkbox" checked/><span class="sl"></span></label></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f1f1"><div><div style="font-size:13px;font-weight:600">Overdue document alerts</div><div style="font-size:12px;color:#414754">Daily digest of pending documents</div></div><label class="tog"><input type="checkbox" checked/><span class="sl"></span></label></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f1f1"><div><div style="font-size:13px;font-weight:600">WhatsApp notification</div><div style="font-size:12px;color:#414754">Send alerts via WhatsApp</div></div><label class="tog"><input type="checkbox"/><span class="sl"></span></label></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0"><div><div style="font-size:13px;font-weight:600">Weekly summary report</div><div style="font-size:12px;color:#414754">Every Monday morning</div></div><label class="tog"><input type="checkbox" checked/><span class="sl"></span></label></div>
+              <button onclick="showToast('Notification settings saved!','success')" class="grad text-white text-sm font-bold px-6 py-2.5 rounded-full mt-4 hover:opacity-90">Save Preferences</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SUBSCRIPTION TAB ── -->
+      <div id="tab-subscription" style="padding:28px;display:none">
+        <div style="margin-bottom:20px"><h2 style="font-size:22px;font-weight:800;color:#191c1d;margin:0">Your Subscription</h2><p style="font-size:13px;color:#414754;margin:4px 0 0">Choose the plan that fits your practice scale.</p></div>
+        <div style="background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.06);margin-bottom:18px;display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Current Plan</div><div id="sub-plan-name" style="font-size:17px;font-weight:800;color:#005bbf">—</div><div id="sub-plan-desc" style="font-size:13px;color:#414754;margin-top:2px">—</div></div>
+          <div style="text-align:right"><div id="sub-storage-label" style="font-size:11px;color:#414754;margin-bottom:5px">—</div><div style="height:5px;width:150px;background:#f3f4f5;border-radius:4px;overflow:hidden"><div id="sub-storage-bar" style="height:100%;background:#005bbf;width:0%"></div></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">
+          <div style="background:#f3f4f5;border-radius:14px;padding:28px;display:flex;flex-direction:column">
+            <div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Entry</div>
+            <div style="font-size:38px;font-weight:800;color:#191c1d;line-height:1;margin-bottom:5px">Free</div>
+            <p style="font-size:13px;color:#414754;margin:0 0 18px;line-height:1.5">Ideal for solo practitioners.</p>
+            <ul style="list-style:none;padding:0;margin:0 0 20px;display:flex;flex-direction:column;gap:9px;flex:1">
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px"><span class="ms text-primary text-sm">check</span>Up to 10 clients</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px"><span class="ms text-primary text-sm">check</span>10 OCR Scans/month</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px"><span class="ms text-primary text-sm">check</span>Standard Document Portal</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px"><span class="ms text-primary text-sm">check</span>Basic GST Checklists</li>
+            </ul>
+            <button style="width:100%;padding:11px;border-radius:999px;border:1px solid #c1c6d6;font-size:14px;font-weight:700;background:white;color:#414754;cursor:default">Current Plan</button>
+          </div>
+          <div id="pro-plan-card" style="background:white;border-radius:14px;padding:28px;display:flex;flex-direction:column;border:2px solid #005bbf;position:relative;box-shadow:0 8px 32px rgba(0,91,191,0.12)">
+            <div style="position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#005bbf,#1a73e8);color:white;font-size:11px;font-weight:700;padding:4px 14px;border-radius:999px;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap">Most Popular</div>
+            <div style="font-size:11px;font-weight:700;color:#005bbf;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Growth</div>
+            <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:5px"><span style="font-size:38px;font-weight:800;color:#191c1d;line-height:1">₹999</span><span style="font-size:14px;color:#414754">/mo</span></div>
+            <p style="font-size:13px;color:#414754;margin:0 0 18px;line-height:1.5">Automation for growing audit practices.</p>
+            <ul style="list-style:none;padding:0;margin:0 0 20px;display:flex;flex-direction:column;gap:9px;flex:1">
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600"><span class="ms text-primary text-sm">check</span>Up to 50 clients</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600"><span class="ms text-primary text-sm">check</span>AI-Powered OCR Engine</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600"><span class="ms text-primary text-sm">check</span>Automated WhatsApp Reminders</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600"><span class="ms text-primary text-sm">check</span>Detailed Audit Trail</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600"><span class="ms text-primary text-sm">check</span>Team access (3 users)</li>
+            </ul>
+            <button onclick="upgradePro()" class="grad text-white font-bold" style="width:100%;padding:13px;border-radius:999px;border:none;cursor:pointer;font-size:14px">Upgrade to Pro →</button>
+          </div>
+          <div style="background:#f3f4f5;border-radius:14px;padding:28px;display:flex;flex-direction:column">
+            <div style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Enterprise</div>
+            <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:5px"><span style="font-size:38px;font-weight:800;color:#191c1d;line-height:1">₹2499</span><span style="font-size:14px;color:#414754">/mo</span></div>
+            <p style="font-size:13px;color:#414754;margin:0 0 18px;line-height:1.5">Unlimited scale for multi-partner firms.</p>
+            <ul style="list-style:none;padding:0;margin:0 0 20px;display:flex;flex-direction:column;gap:9px;flex:1">
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px"><span class="ms text-primary text-sm">check</span><strong>Unlimited</strong> Clients</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px"><span class="ms text-primary text-sm">check</span>Full Team Access Control</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px"><span class="ms text-primary text-sm">check</span>White-labeled Portal</li>
+              <li style="display:flex;align-items:center;gap:7px;font-size:13px"><span class="ms text-primary text-sm">check</span>Priority Dedicated Support</li>
+            </ul>
+            <button onclick="showToast('Sales team will contact you shortly!','info')" style="width:100%;padding:11px;border-radius:999px;border:1px solid #c1c6d6;font-size:14px;font-weight:700;background:white;color:#414754;cursor:pointer">Contact Sales</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end tab content -->
+  </div><!-- end main -->
+</div><!-- end dashboard shell -->
+
+<!-- ADD CLIENT MODAL -->
+<div id="add-client-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center" onclick="closeModal(this)">
+  <div style="background:white;border-radius:20px;padding:26px;width:420px;box-shadow:0 20px 60px rgba(0,0,0,0.15)" onclick="event.stopPropagation()">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px"><h3 style="font-size:16px;font-weight:700;margin:0">Add New Client</h3><button onclick="closeModal(document.getElementById('add-client-modal'))" style="background:none;border:none;cursor:pointer;padding:4px"><span class="ms">close</span></button></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div id="ac-name-f"><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Firm / Client Name *</label><input id="ac-name" placeholder="Client or firm name" style="width:100%;background:#f3f4f5;border:none;padding:9px 12px;border-radius:8px;font-size:13px"/><p class="err-msg">Name is required</p></div>
+      <div id="ac-phone-f"><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Phone Number *</label><input id="ac-phone" placeholder="Mobile number" style="width:100%;background:#f3f4f5;border:none;padding:9px 12px;border-radius:8px;font-size:13px"/><p class="err-msg">Phone is required</p></div>
+      <div id="ac-gstin-f"><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">GSTIN *</label><input id="ac-gstin" placeholder="24AABCS1429B1Z2" style="width:100%;background:#f3f4f5;border:none;padding:9px 12px;border-radius:8px;font-size:13px"/><p class="err-msg">GSTIN is required</p></div>
+      <div><label style="font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">Email (optional)</label><input id="ac-email" placeholder="ramesh@example.com" style="width:100%;background:#f3f4f5;border:none;padding:9px 12px;border-radius:8px;font-size:13px"/></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
+      <button onclick="closeModal(document.getElementById('add-client-modal'))" style="padding:11px;border-radius:999px;border:1px solid #c1c6d6;font-size:14px;font-weight:600;background:white;cursor:pointer">Cancel</button>
+      <button onclick="saveClient()" class="grad text-white font-bold" style="padding:11px;border-radius:999px;border:none;font-size:14px;cursor:pointer">Add Client</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// CONFIG & STATE
+// ═══════════════════════════════════════════════════════════
+const API = 'http://127.0.0.1:3000/api';
+
+// Always read fresh from localStorage — never stale
+function getToken() { return localStorage.getItem('docdak_token'); }
+function getUser()  { try { return JSON.parse(localStorage.getItem('docdak_user')); } catch { return null; } }
+
+let CURRENT_USER = getUser();
+let _scanFile    = null;
+let _allDocs     = [];
+
+// ═══════════════════════════════════════════════════════════
+// API HELPERS  (always read token fresh — fixes 401 after login)
+// ═══════════════════════════════════════════════════════════
+// ── apiDownloadPDF ───────────────────────────────────────
+// POST to a binary endpoint, return the Blob (or null on error).
+// The CALLER is responsible for triggering the download.
+async function apiDownloadPDF(endpoint, data) {
+  const token = localStorage.getItem('docdak_token');
+  if (!token) { _forceLogout(); return null; }
+
+  let response;
+  try {
+    response = await fetch('http://127.0.0.1:3000/api' + endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type':  'application/json',
+        'Authorization': 'Bearer ' + token,
+      },
+      body: JSON.stringify(data),
+    });
+  } catch (networkErr) {
+    showToast('Network error — is backend running on port 3000?', 'error');
+    console.error('[apiDownloadPDF] network error:', networkErr.message);
+    return null;
+  }
+
+  if (response.status === 401) { _forceLogout(); return null; }
+
+  if (!response.ok) {
+    // Try to read a JSON error from the body
+    let msg = 'PDF generation failed (' + response.status + ')';
+    try {
+      const ct = response.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const j = await response.json();
+        msg = j.error || msg;
+      }
+    } catch (_) {}
+    showToast(msg, 'error');
+    console.error('[apiDownloadPDF] server error:', msg);
+    return null;
+  }
+
+  // Return the binary blob — caller will create object URL and click <a>
+  try {
+    const blob = await response.blob();
+    console.log('[apiDownloadPDF] blob received, size:', blob.size, 'type:', blob.type);
+    return blob;
+  } catch (e) {
+    showToast('Could not read PDF response', 'error');
+    console.error('[apiDownloadPDF] blob error:', e.message);
+    return null;
+  }
+}
+
+async function apiGet(endpoint) {
+  const token = getToken();
+  if (!token) { _forceLogout(); return null; }
+  let res;
+  try {
+    res = await fetch(API + endpoint, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+  } catch {
+    showToast('Network error — is backend running on port 3000?', 'error');
+    return null;
+  }
+  if (res.status === 401) { _forceLogout(); return null; }
+  if (!res.ok) {
+    let msg = 'Server error (' + res.status + ')';
+    try { const j = await res.json(); msg = j.error || msg; } catch {}
+    showToast(msg, 'error');
+    return null;
+  }
+  try { return await res.json(); } catch { showToast('Invalid response from server', 'error'); return null; }
+}
+
+async function apiPost(endpoint, body) {
+  const token = getToken();
+  let res;
+  try {
+    res = await fetch(API + endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': 'Bearer ' + token } : {})
+      },
+      body: JSON.stringify(body)
+    });
+  } catch {
+    showToast('Network error — is backend running on port 3000?', 'error');
+    return null;
+  }
+  if (res.status === 401) { _forceLogout(); return null; }
+  try { return await res.json(); } catch { showToast('Invalid response from server', 'error'); return null; }
+}
+
+async function apiPostForm(endpoint, formData) {
+  const token = getToken();
+  if (!token) { _forceLogout(); return null; }
+  let res;
+  try {
+    res = await fetch(API + endpoint, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token },
+      body: formData
+    });
+  } catch {
+    showToast('Network error — is backend running on port 3000?', 'error');
+    return null;
+  }
+  if (res.status === 401) { _forceLogout(); return null; }
+  if (!res.ok) {
+    let msg = 'Upload error (' + res.status + ')';
+    try { const j = await res.json(); msg = j.error || msg; } catch {}
+    showToast(msg, 'error');
+    return null;
+  }
+  try { return await res.json(); } catch { return null; }
+}
+
+async function apiDelete(endpoint) {
+  const token = getToken();
+  if (!token) { _forceLogout(); return null; }
+  let res;
+  try {
+    res = await fetch(API + endpoint, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+  } catch {
+    showToast('Network error — is backend running on port 3000?', 'error');
+    return null;
+  }
+  if (res.status === 401) { _forceLogout(); return null; }
+  try { return await res.json(); } catch { return null; }
+}
+
+// ── Button helpers ────────────────────────────────────────
+function btnLoading(btn, text) {
+  btn._orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="ms spin">refresh</span> ' + text;
+  btn.style.opacity = '0.75';
+}
+function btnReset(btn) {
+  btn.disabled = false;
+  btn.innerHTML = btn._orig || btn.innerHTML;
+  btn.style.opacity = '1';
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════
+function showToast(msg, type) {
+  type = type || 'success';
+  const C = { success:['#006d2f','#dcfce7'], error:['#ba1a1a','#ffdad6'], info:['#005bbf','#dbeafe'], warning:['#a16207','#fef9c3'] };
+  const I = { success:'check_circle', error:'error', info:'info', warning:'warning' };
+  const [tc, bg] = C[type] || C.success;
+  const t = document.createElement('div');
+  t.className = 'toast-in';
+  t.style.cssText = 'background:' + bg + ';color:' + tc + ';padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;pointer-events:all;box-shadow:0 4px 16px rgba(0,0,0,0.12);min-width:220px;max-width:320px';
+  t.innerHTML = '<span style="font-family:\'Material Symbols Outlined\';font-variation-settings:\'FILL\' 1,\'wght\' 400,\'GRAD\' 0,\'opsz\' 24;flex-shrink:0">' + (I[type]||'check_circle') + '</span><span>' + msg + '</span>';
+  const container = document.getElementById('toast-container');
+  if (container) container.appendChild(t);
+  setTimeout(function() { t.className = 'toast-out'; setTimeout(function() { t.remove(); }, 300); }, 3000);
+}
+
+// ═══════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function goPage(pg) {
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  const el = document.getElementById('page-' + pg);
+  if (el) el.classList.add('active');
+  window.scrollTo(0, 0);
+  if (pg === 'dashboard') {
+    // Small delay so the page is visible before data loads
+    setTimeout(function() { tab('dashboard'); }, 50);
+  }
+}
+
+function tab(t) {
+  document.querySelectorAll("[id^='tab-']").forEach(function(el) { el.style.display = 'none'; });
+  const el = document.getElementById('tab-' + t);
+  if (el) { el.style.display = 'block'; el.classList.add('fade'); }
+  document.querySelectorAll("[id^='nav-']").forEach(function(n) { n.classList.remove('sa'); n.style.borderLeft = ''; });
+  const nav = document.getElementById('nav-' + t);
+  if (nav) nav.classList.add('sa');
+  if (t === 'dashboard') renderDash();
+  if (t === 'clients')   renderClients();
+  if (t === 'scan')      loadClientsDropdown();
+  if (t === 'documents') renderDocuments();
+  if (t === 'reports')   renderReports();
+}
+
+function globalSearch(q) {
+  if (!q || !q.trim()) return;
+  tab('clients');
+  filterClients(q);
+}
+
+// ═══════════════════════════════════════════════════════════
+// DISPLAY HELPERS
+// ═══════════════════════════════════════════════════════════
+function badge(s) {
+  const m = { active:['#dcfce7','#15803d','Active'], pending:['#fef9c3','#a16207','Pending'], overdue:['#ffdad6','#ba1a1a','Overdue'], processed:['#dcfce7','#15803d','Processed'] };
+  const d = m[s] || ['#f3f4f5','#414754', s || 'Unknown'];
+  return '<span style="font-size:11px;font-weight:600;background:' + d[0] + ';color:' + d[1] + ';padding:3px 9px;border-radius:999px">' + d[2] + '</span>';
+}
+
+const TC = {
+  'GST Invoice':'background:#dbeafe;color:#1d4ed8',
+  'Bank Statement':'background:#f3e8ff;color:#7e22ce',
+  'PAN Card':'background:#ffedd5;color:#c2410c',
+  'Purchase Bill':'background:#ccfbf1;color:#0f766e',
+  'TDS Certificate':'background:#fecdd3;color:#be123c',
+  'GST Return':'background:#e0e7ff;color:#4338ca',
+  'Aadhaar':'background:#fef9c3;color:#a16207',
+  'Import Invoice':'background:#fce7f3;color:#9d174d',
+  'Other':'background:#f3f4f5;color:#414754'
+};
+function tTag(type) {
+  const style = TC[type] || TC['Other'];
+  return '<span style="font-size:11px;font-weight:500;' + style + ';padding:2px 7px;border-radius:999px">' + (type || 'Other') + '</span>';
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const now = new Date();
+  const diff = Math.floor((now - d) / 86400000);
+  if (diff === 0) return 'Today, ' + d.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-IN', { day:'2-digit', month:'short' });
+}
+
+function ini(name) {
+  return (name || '?').split(' ').slice(0,2).map(function(w) { return w[0]; }).join('').toUpperCase();
+}
+
+function loadingRow(rows, cols) {
+  return Array(rows).fill('').map(function() {
+    return '<tr>' + Array(cols).fill('').map(function() {
+      return '<td style="padding:12px 18px"><div class="skel" style="height:12px;border-radius:5px"></div></td>';
+    }).join('') + '</tr>';
+  }).join('');
+}
+
+function loadingActivity() {
+  return Array(4).fill('').map(function() {
+    return '<div style="display:flex;gap:9px;padding:7px">' +
+      '<div class="skel" style="width:20px;height:20px;border-radius:50%;flex-shrink:0"></div>' +
+      '<div style="flex:1">' +
+        '<div class="skel" style="height:11px;margin-bottom:5px"></div>' +
+        '<div class="skel" style="height:9px;width:60%"></div>' +
+      '</div></div>';
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// USER UI — populate all name/role/plan elements
+// ═══════════════════════════════════════════════════════════
+function updateUserUI() {
+  const u = CURRENT_USER;
+  if (!u) return;
+  const initials = ini(u.name);
+  const firstName = (u.name || '').split(' ')[0];
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+
+  // Topbar
+  const tn = document.getElementById('topbar-name');
+  const tr = document.getElementById('topbar-role');
+  const ta = document.querySelector('#page-dashboard header .grad.rounded-full');
+  if (tn) tn.textContent = u.name || '—';
+  if (tr) tr.textContent = u.firm_name || 'CA Firm';
+  if (ta) ta.textContent = initials;
+
+  // Dashboard greeting
+  const dg = document.getElementById('dash-greeting');
+  if (dg) dg.textContent = greet + ', ' + firstName + ' 👋';
+
+  // Settings — profile card
+  const pIni  = document.getElementById('profile-initials');
+  const pName = document.getElementById('profile-name');
+  const pFirm = document.getElementById('profile-firm');
+  const pPlan = document.getElementById('profile-plan');
+  if (pIni)  pIni.textContent  = initials;
+  if (pName) pName.textContent = u.name || '—';
+  if (pFirm) pFirm.textContent = u.firm_name || '—';
+  if (pPlan) {
+    const planMap = { free:'Free Plan', pro:'Pro Plan', enterprise:'Enterprise Plan' };
+    pPlan.textContent = planMap[u.plan] || 'Free Plan';
+  }
+
+  // Settings — input fields
+  const sn = document.getElementById('settings-name');
+  const sf = document.getElementById('settings-firm');
+  const se = document.getElementById('settings-email');
+  const sp = document.getElementById('settings-phone');
+  if (sn) sn.value = u.name || '';
+  if (sf) sf.value = u.firm_name || '';
+  if (se) se.value = u.email || '';
+  if (sp) sp.value = u.phone || '';
+
+  // Settings — team list (owner only until team API added)
+  const tl = document.getElementById('team-members-list');
+  if (tl) {
+    tl.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f1f1f1">' +
+        '<div style="display:flex;align-items:center;gap:10px">' +
+          '<div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#005bbf,#1a73e8);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white">' + initials + '</div>' +
+          '<div><div style="font-size:13px;font-weight:600">' + (u.name||'—') + '</div><div style="font-size:12px;color:#414754">' + (u.email||'—') + '</div></div>' +
+        '</div>' +
+        '<span style="font-size:12px;font-weight:600;background:#d6e3fb;color:#005bbf;padding:3px 10px;border-radius:999px">Owner</span>' +
+      '</div>' +
+      '<div style="padding:16px 0;font-size:13px;color:#414754;opacity:.7">Invite team members using the button above.</div>';
+  }
+
+  // WhatsApp number — show user's registered phone across all panels
+  var waNum = u.phone || 'No phone on file';
+  var sideWa = document.getElementById('sidebar-wa-num');
+  var scanWa  = document.getElementById('scan-wa-num');
+  var settWa  = document.getElementById('settings-wa-num');
+  if (sideWa) sideWa.textContent = waNum;
+  if (scanWa)  scanWa.textContent  = waNum;
+  if (settWa)  settWa.textContent  = waNum;
+
+  // Subscription page
+  const spn = document.getElementById('sub-plan-name');
+  const spd = document.getElementById('sub-plan-desc');
+  const ssl = document.getElementById('sub-storage-label');
+  const ssb = document.getElementById('sub-storage-bar');
+  if (spn) {
+    const pL = { free:'Entry — Free Plan', pro:'Growth — Pro Plan', enterprise:'Enterprise Plan' };
+    spn.textContent = pL[u.plan] || 'Entry — Free Plan';
+  }
+  if (spd) spd.textContent = (u.plan === 'free') ? 'Up to 10 clients · Upgrade for full features' : 'All features unlocked';
+  if (ssl) ssl.textContent = 'Storage used';
+  if (ssb) ssb.style.width = (u.plan === 'pro') ? '40%' : (u.plan === 'enterprise') ? '70%' : '15%';
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════════
+async function doLogin() {
+  const emailEl = document.getElementById('login-email');
+  const passEl  = document.getElementById('login-pass');
+  const email   = (emailEl ? emailEl.value : '').trim();
+  const pass    = (passEl  ? passEl.value  : '').trim();
+
+  // Validation
+  let ok = true;
+  ['login-email-field','login-pass-field'].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('field-err');
+  });
+  if (!email || !email.includes('@')) {
+    const el = document.getElementById('login-email-field');
+    if (el) el.classList.add('field-err');
+    ok = false;
+  }
+  if (!pass) {
+    const el = document.getElementById('login-pass-field');
+    if (el) el.classList.add('field-err');
+    ok = false;
+  }
+  if (!ok) return;
+
+  const btn = document.getElementById('login-btn');
+  if (btn) btnLoading(btn, 'Signing in…');
+
+  // IMPORTANT: apiPost reads token fresh each call, so this is fine
+  const result = await apiPost('/auth/login', { email: email, password: pass });
+
+  if (btn) btnReset(btn);
+  if (!result) return;
+
+  if (!result.success) {
+    showToast(result.error || 'Login failed. Check your credentials.', 'error');
+    return;
+  }
+
+  // Store token BEFORE navigating — goPage will need it for renderDash
+  localStorage.setItem('docdak_token', result.data.token);
+  localStorage.setItem('docdak_user',  JSON.stringify(result.data.user));
+  CURRENT_USER = result.data.user;
+
+  updateUserUI();
+  showToast('Welcome back, ' + (CURRENT_USER.name || 'there') + '! 👋', 'success');
+  goPage('dashboard');
+}
+
+async function doSignup() {
+  const name  = (document.getElementById('su-name')  ? document.getElementById('su-name').value.trim()  : '');
+  const firm  = (document.getElementById('su-firm')  ? document.getElementById('su-firm').value.trim()  : '');
+  const phone = (document.getElementById('su-phone') ? document.getElementById('su-phone').value.trim() : '');
+  const email = (document.getElementById('su-email') ? document.getElementById('su-email').value.trim() : '');
+  const pass  = (document.getElementById('su-pass')  ? document.getElementById('su-pass').value.trim()  : '');
+
+  let ok = true;
+  ['su-name-f','su-firm-f','su-phone-f','su-email-f','su-pass-f'].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('field-err');
+  });
+  if (!name)  { const e = document.getElementById('su-name-f');  if(e) e.classList.add('field-err'); ok = false; }
+  if (!firm)  { const e = document.getElementById('su-firm-f');  if(e) e.classList.add('field-err'); ok = false; }
+  if (!phone) { const e = document.getElementById('su-phone-f'); if(e) e.classList.add('field-err'); ok = false; }
+  if (!email || !email.includes('@')) { const e = document.getElementById('su-email-f'); if(e) e.classList.add('field-err'); ok = false; }
+  if (!pass || pass.length < 6) { const e = document.getElementById('su-pass-f'); if(e) e.classList.add('field-err'); ok = false; }
+  if (!ok) return;
+
+  const btn = document.getElementById('signup-btn');
+  if (btn) btnLoading(btn, 'Creating account…');
+
+  const result = await apiPost('/auth/signup', { name: name, firm_name: firm, phone: phone, email: email, password: pass });
+
+  if (btn) btnReset(btn);
+  if (!result) return;
+  if (!result.success) { showToast(result.error || 'Signup failed', 'error'); return; }
+
+  // Store token BEFORE navigating
+  localStorage.setItem('docdak_token', result.data.token);
+  localStorage.setItem('docdak_user',  JSON.stringify(result.data.user));
+  CURRENT_USER = result.data.user;
+
+  updateUserUI();
+  showToast('Welcome to DocDak, ' + (CURRENT_USER.name || 'there') + '! 🎉', 'success');
+  goPage('dashboard');
+}
+
+function doLogout() {
+  const token = getToken();
+  if (token) {
+    fetch(API + '/auth/logout', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token }
+    }).catch(function() {});
+  }
+  _forceLogout();
+}
+
+function _forceLogout() {
+  CURRENT_USER = null;
+  localStorage.removeItem('docdak_token');
+  localStorage.removeItem('docdak_user');
+  goPage('landing');
+}
+
+// ═══════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════
+async function renderDash() {
+  // Show skeletons immediately
+  const dashTbody = document.getElementById('dash-tbody');
+  const actFeed   = document.getElementById('activity-feed');
+  if (dashTbody) dashTbody.innerHTML = loadingRow(4, 5);
+  if (actFeed)   actFeed.innerHTML   = loadingActivity();
+
+  const result = await apiGet('/dashboard/stats');
+  if (!result) return; // apiGet already showed the error toast
+  if (!result.success) {
+    showToast(result.error || 'Could not load dashboard', 'error');
+    return;
+  }
+
+  const s  = result.data.stats          || {};
+  const rc = result.data.recent_clients  || [];
+  const ra = result.data.recent_activity || [];
+
+  // ── Stat cards ─────────────────────────────────────────
+  function setStat(numId, subId, numVal, subVal) {
+    const nEl = document.getElementById(numId);
+    const sEl = document.getElementById(subId);
+    if (nEl) nEl.textContent = numVal;
+    if (sEl) sEl.textContent = subVal;
+  }
+  setStat('stat-clients', 'stat-clients-sub', s.total_clients || 0,    'Total across your firm');
+  setStat('stat-docs',    'stat-docs-sub',    s.docs_this_month || 0,  'Received this month');
+  setStat('stat-pending', 'stat-pending-sub', s.pending_docs || 0,     (s.overdue_docs || 0) + ' overdue');
+  setStat('stat-storage', 'stat-storage-sub', s.storage_used_label || '0 MB', 'Used storage');
+
+  // ── Recent clients table ────────────────────────────────
+  if (dashTbody) {
+    if (rc.length === 0) {
+      dashTbody.innerHTML =
+        '<tr><td colspan="5" style="padding:28px;text-align:center;color:#414754;font-size:13px">' +
+          'No clients yet. ' +
+          '<button onclick="tab(\'clients\')" style="color:#005bbf;background:none;border:none;cursor:pointer;font-weight:600">Add your first client →</button>' +
+        '</td></tr>';
+    } else {
+      dashTbody.innerHTML = rc.map(function(c) {
+        return '<tr class="rh border-t" style="border-color:#f1f1f1" onclick="openClientDetail(\'' + c.id + '\')">' +
+          '<td style="padding:10px 18px"><div style="display:flex;align-items:center;gap:8px">' +
+            '<div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#005bbf,#1a73e8);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0">' + ini(c.name) + '</div>' +
+            '<span style="font-size:12px;font-weight:600">' + c.name + '</span>' +
+          '</div></td>' +
+          '<td style="padding:10px 14px;font-size:12px;color:#414754">' + (c.phone || '—') + '</td>' +
+          '<td style="padding:10px 14px;font-size:12px;color:#414754">' + fmtDate(c.updated_at || c.created_at) + '</td>' +
+          '<td style="padding:10px 14px">' + badge(c.status) + '</td>' +
+          '<td style="padding:10px 14px"><button style="background:none;border:none;cursor:pointer;color:#005bbf"><span class="ms">chevron_right</span></button></td>' +
+        '</tr>';
+      }).join('');
+    }
+  }
+
+  // ── Activity feed ────────────────────────────────────────
+  const iMap = {
+    document_uploaded:'upload_file', client_added:'person_add', login:'login',
+    signup:'how_to_reg', reminder_sent:'send', whatsapp_doc_received:'chat',
+    ocr_scan:'document_scanner', pdf_generated:'picture_as_pdf', client_deleted:'person_remove'
+  };
+  const cMap = {
+    document_uploaded:'#005bbf', client_added:'#006d2f', login:'#414754',
+    reminder_sent:'#a16207', whatsapp_doc_received:'#006d2f', ocr_scan:'#005bbf', pdf_generated:'#7e22ce'
+  };
+
+  if (actFeed) {
+    if (ra.length === 0) {
+      actFeed.innerHTML = '<div style="padding:16px;text-align:center;color:#414754;font-size:12px">No recent activity</div>';
+    } else {
+      actFeed.innerHTML = ra.map(function(a) {
+        return '<div style="display:flex;align-items:flex-start;gap:9px;padding:7px;border-radius:8px" class="rh">' +
+          '<span class="ms" style="font-size:19px;color:' + (cMap[a.action]||'#414754') + ';flex-shrink:0;margin-top:1px">' + (iMap[a.action]||'info') + '</span>' +
+          '<div><p style="font-size:12px;font-weight:500;color:#191c1d;margin:0;line-height:1.4">' + a.description + '</p>' +
+          '<p style="font-size:11px;color:#414754;margin:2px 0 0">' + fmtDate(a.created_at) + '</p></div>' +
+        '</div>';
+      }).join('');
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CLIENTS
+// ═══════════════════════════════════════════════════════════
+async function renderClients(searchQ) {
+  searchQ = searchQ || '';
+  const tbody = document.getElementById('clients-tbody');
+  const empty = document.getElementById('clients-empty');
+  if (tbody) tbody.innerHTML = loadingRow(5, 7);
+  if (empty) empty.style.display = 'none';
+
+  const url = '/clients' + (searchQ ? '?search=' + encodeURIComponent(searchQ) : '');
+  const result = await apiGet(url);
+
+  if (!result || !result.success) {
+    if (tbody) tbody.innerHTML = '';
+    if (empty) empty.style.display = 'block';
+    return;
+  }
+
+  const clients = result.data.clients || [];
+
+  // Mini stat cards
+  function setClStat(id, val) { const el = document.getElementById(id); if(el) el.textContent = val; }
+  setClStat('cl-stat-total',   clients.length);
+  setClStat('cl-stat-active',  clients.filter(function(c) { return c.status === 'active';  }).length);
+  setClStat('cl-stat-pending', clients.filter(function(c) { return c.status === 'pending'; }).length);
+  setClStat('cl-stat-overdue', clients.filter(function(c) { return c.status === 'overdue'; }).length);
+
+  // Sync assign-client dropdown (Scan page)
+  var ac = document.getElementById('assign-client');
+  if (ac) {
+    var acVal = ac.value;
+    ac.innerHTML = '<option value="">— Select Client —</option>' +
+      clients.map(function(cl) { return '<option value="' + cl.id + '">' + cl.name + '</option>'; }).join('');
+    if (acVal) ac.value = acVal;
+  }
+
+  // Sync doc-client filter dropdown (Documents page)
+  var dc = document.getElementById('doc-client');
+  if (dc) {
+    var dcVal = dc.value;
+    dc.innerHTML = '<option value="">All Clients</option>' +
+      clients.map(function(cl) { return '<option value="' + cl.name + '">' + cl.name + '</option>'; }).join('');
+    if (dcVal) dc.value = dcVal;
+  }
+
+  if (clients.length === 0) {
+    if (tbody) tbody.innerHTML = '';
+    if (empty) empty.style.display = 'block';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+
+  if (tbody) {
+    tbody.innerHTML = clients.map(function(c) {
+      return '<tr class="rh border-t" style="border-color:#f1f1f1;cursor:pointer" onclick="openClientDetail(\'' + c.id + '\')">' +
+        '<td style="padding:11px 18px"><div style="display:flex;align-items:center;gap:9px">' +
+          '<div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#005bbf,#1a73e8);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;flex-shrink:0">' + ini(c.name) + '</div>' +
+          '<span style="font-size:13px;font-weight:600">' + c.name + '</span>' +
+        '</div></td>' +
+        '<td style="padding:11px 14px;font-size:12px;color:#414754">' + (c.phone || '—') + '</td>' +
+        '<td style="padding:11px 14px;font-size:11px;font-family:monospace;color:#414754">' + (c.gstin || '—') + '</td>' +
+        '<td style="padding:11px 14px;font-size:13px;font-weight:700;color:#005bbf">' + (c.docs_count || 0) + '</td>' +
+        '<td style="padding:11px 14px;font-size:12px;color:#414754">' + fmtDate(c.updated_at || c.created_at) + '</td>' +
+        '<td style="padding:11px 14px">' + badge(c.status) + '</td>' +
+        '<td style="padding:11px 14px"><div style="display:flex;gap:3px">' +
+          '<button onclick="event.stopPropagation();tab(\'scan\')" style="padding:5px;border:none;background:none;cursor:pointer;color:#005bbf;border-radius:7px"><span class="ms">document_scanner</span></button>' +
+          '<button onclick="event.stopPropagation();deleteClient(\'' + c.id + '\',\'' + c.name.replace(/'/g,"\\'") + '\')" style="padding:5px;border:none;background:none;cursor:pointer;color:#ba1a1a;border-radius:7px"><span class="ms">delete</span></button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+}
+
+function filterClients(q) { renderClients(q); }
+
+async function deleteClient(id, name) {
+  if (!confirm('Delete "' + name + '"? This will also delete all their documents.')) return;
+  const result = await apiDelete('/clients/' + id);
+  if (!result || !result.success) { showToast((result && result.error) || 'Delete failed', 'error'); return; }
+  showToast(name + ' deleted', 'error');
+  renderClients();
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'flex';
+}
+function closeModal(el) {
+  if (el) el.style.display = 'none';
+}
+
+async function saveClient() {
+  const n = (document.getElementById('ac-name')  || {value:''}).value.trim();
+  const p = (document.getElementById('ac-phone') || {value:''}).value.trim();
+  const g = (document.getElementById('ac-gstin') || {value:''}).value.trim();
+  const e = (document.getElementById('ac-email') || {value:''}).value.trim();
+
+  let ok = true;
+  ['ac-name-f','ac-phone-f','ac-gstin-f'].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('field-err');
+  });
+  if (!n) { const el = document.getElementById('ac-name-f');  if(el) el.classList.add('field-err'); ok = false; }
+  if (!p) { const el = document.getElementById('ac-phone-f'); if(el) el.classList.add('field-err'); ok = false; }
+  if (!g) { const el = document.getElementById('ac-gstin-f'); if(el) el.classList.add('field-err'); ok = false; }
+  if (!ok) return;
+
+  const saveBtn = document.querySelector('#add-client-modal .grad');
+  if (saveBtn) btnLoading(saveBtn, 'Saving…');
+
+  const result = await apiPost('/clients', { name: n, phone: p, gstin: g, email: e });
+
+  if (saveBtn) btnReset(saveBtn);
+  if (!result || !result.success) { showToast((result && result.error) || 'Failed to add client', 'error'); return; }
+
+  ['ac-name','ac-phone','ac-gstin','ac-email'].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const modal = document.getElementById('add-client-modal');
+  if (modal) modal.style.display = 'none';
+  showToast(n + ' added successfully!', 'success');
+  renderClients();
+}
+
+// ── Client Detail ─────────────────────────────────────────
+async function openClientDetail(id) {
+  tab('client-detail');
+  const content = document.getElementById('client-detail-content');
+  if (content) content.innerHTML = '<div style="padding:40px;text-align:center">' + loadingRow(3,3) + '</div>';
+
+  const result = await apiGet('/clients/' + id);
+  if (!result || !result.success) { showToast('Could not load client', 'error'); return; }
+
+  const c     = result.data.client;
+  const cdocs = result.data.documents || [];
+
+  if (!content) return;
+  const clientName = c.name.replace(/'/g, "\\'");
+
+  content.innerHTML =
+    '<div style="background:white;border-radius:12px;padding:22px;box-shadow:0 1px 4px rgba(0,0,0,0.06);margin-bottom:14px">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">' +
+        '<div style="display:flex;align-items:center;gap:13px">' +
+          '<div style="width:48px;height:48px;border-radius:13px;background:linear-gradient(135deg,#005bbf,#1a73e8);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:white">' + ini(c.name) + '</div>' +
+          '<div><h2 style="font-size:19px;font-weight:800;color:#191c1d;margin:0">' + c.name + '</h2>' +
+          '<p style="font-size:13px;color:#414754;margin:2px 0 0">' + (c.phone||'—') + ' · <span style="font-family:monospace">' + (c.gstin||'—') + '</span></p></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:9px">' +
+          '<button onclick="tab(\'scan\')" style="display:flex;align-items:center;gap:5px;padding:8px 16px;border-radius:999px;border:1.5px solid #005bbf;color:#005bbf;font-weight:600;font-size:13px;background:white;cursor:pointer"><span class="ms text-sm">document_scanner</span>Scan Doc</button>' +
+          '<button onclick="sendReminder(\'' + c.id + '\',\'' + clientName + '\')" style="display:flex;align-items:center;gap:5px;padding:8px 16px;border-radius:999px;border:none;background:linear-gradient(135deg,#005bbf,#1a73e8);color:white;font-weight:600;font-size:13px;cursor:pointer"><span class="ms text-sm">send</span>Send Reminder</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">' +
+        '<div style="background:#f3f4f5;border-radius:9px;padding:12px"><div style="font-size:11px;color:#414754;margin-bottom:3px;display:flex;align-items:center;gap:4px"><span class="ms" style="font-size:13px">folder</span>Total Documents</div><div style="font-size:17px;font-weight:700;color:#191c1d">' + (c.docs_count || cdocs.length) + '</div></div>' +
+        '<div style="background:#f3f4f5;border-radius:9px;padding:12px"><div style="font-size:11px;color:#414754;margin-bottom:3px;display:flex;align-items:center;gap:4px"><span class="ms" style="font-size:13px">schedule</span>Last Activity</div><div style="font-size:12px;font-weight:600;color:#191c1d">' + fmtDate(c.updated_at) + '</div></div>' +
+        '<div style="background:#f3f4f5;border-radius:9px;padding:12px"><div style="font-size:11px;color:#414754;margin-bottom:3px;display:flex;align-items:center;gap:4px"><span class="ms" style="font-size:13px">verified</span>Status</div>' + badge(c.status) + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div style="background:white;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);overflow:hidden">' +
+      '<div style="padding:14px 18px;border-bottom:1px solid #f1f1f1"><span style="font-size:14px;font-weight:700">Documents (' + cdocs.length + ')</span></div>' +
+      (cdocs.length === 0
+        ? '<div style="padding:36px;text-align:center;color:#414754;font-size:13px"><span class="ms" style="font-size:36px;display:block;margin-bottom:8px;opacity:.25">folder_open</span>No documents yet for this client</div>'
+        : '<table style="width:100%;border-collapse:collapse"><thead><tr style="background:#f8f9fa">' +
+            '<th style="text-align:left;padding:9px 18px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">File</th>' +
+            '<th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Type</th>' +
+            '<th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Date</th>' +
+            '<th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Size</th>' +
+            '<th style="text-align:left;padding:9px 14px;font-size:11px;font-weight:700;color:#414754;text-transform:uppercase;letter-spacing:.06em">Status</th>' +
+            '<th></th></tr></thead><tbody>' +
+            cdocs.map(function(d) {
+              return '<tr class="rh border-t" style="border-color:#f1f1f1">' +
+                '<td style="padding:10px 18px"><div style="display:flex;align-items:center;gap:7px"><span class="ms text-primary">description</span><span style="font-size:12px;font-weight:500">' + d.filename + '</span></div></td>' +
+                '<td style="padding:10px 14px">' + tTag(d.doc_type) + '</td>' +
+                '<td style="padding:10px 14px;font-size:12px;color:#414754">' + fmtDate(d.created_at) + '</td>' +
+                '<td style="padding:10px 14px;font-size:12px;color:#414754">' + (d.size || '—') + '</td>' +
+                '<td style="padding:10px 14px">' + badge(d.status) + '</td>' +
+                '<td style="padding:10px 14px"><button onclick="window.open(\'' + d.file_url + '\',\'_blank\')" style="border:none;background:none;cursor:pointer;color:#414754;padding:5px;border-radius:7px"><span class="ms">download</span></button></td>' +
+              '</tr>';
+            }).join('') +
+          '</tbody></table>'
+      ) +
+    '</div>';
+}
+
+async function sendReminder(clientId, clientName) {
+  const result = await apiPost('/whatsapp/send-reminder', { client_id: clientId });
+  if (result && result.success) showToast('WhatsApp reminder sent to ' + clientName + '!', 'success');
+  else showToast((result && result.error) || 'Reminder failed', 'error');
+}
+
+// ═══════════════════════════════════════════════════════════
+// DOCUMENTS
+// ═══════════════════════════════════════════════════════════
+async function renderDocuments() {
+  const tbody = document.getElementById('docs-tbody');
+  const empty = document.getElementById('docs-empty');
+  if (tbody) tbody.innerHTML = loadingRow(5, 8);
+  if (empty) empty.style.display = 'none';
+
+  const result = await apiGet('/documents');
+  if (!result || !result.success) { showToast('Could not load documents', 'error'); return; }
+
+  _allDocs = result.data.documents || [];
+  displayFilteredDocs(_allDocs);
+}
+
+function displayFilteredDocs(docs) {
+  const tbody = document.getElementById('docs-tbody');
+  const empty = document.getElementById('docs-empty');
+
+  if (!docs || docs.length === 0) {
+    if (tbody) tbody.innerHTML = '';
+    if (empty) empty.style.display = 'block';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+
+  if (tbody) {
+    tbody.innerHTML = docs.map(function(d) {
+      const fname = (d.filename || '').replace(/'/g, "\\'");
+      return '<tr class="rh border-t" style="border-color:#f1f1f1">' +
+        '<td style="padding:10px 14px"><input type="checkbox" class="doc-cb" style="width:13px;height:13px;accent-color:#005bbf"/></td>' +
+        '<td style="padding:10px 14px"><div style="display:flex;align-items:center;gap:7px">' +
+          '<div style="width:26px;height:26px;background:rgba(0,91,191,0.08);border-radius:6px;display:flex;align-items:center;justify-content:center"><span class="ms text-primary" style="font-size:15px">description</span></div>' +
+          '<span style="font-size:12px;font-weight:500">' + (d.filename || '—') + '</span>' +
+        '</div></td>' +
+        '<td style="padding:10px 14px;font-size:12px;color:#414754">' + ((d.clients && d.clients.name) || '—') + '</td>' +
+        '<td style="padding:10px 14px">' + tTag(d.doc_type) + '</td>' +
+        '<td style="padding:10px 14px;font-size:12px;color:#414754">' + fmtDate(d.created_at) + '</td>' +
+        '<td style="padding:10px 14px;font-size:12px;color:#414754">' + (d.size || '—') + '</td>' +
+        '<td style="padding:10px 14px">' + badge(d.status) + '</td>' +
+        '<td style="padding:10px 14px"><div style="display:flex;gap:3px">' +
+          '<button onclick="window.open(\'' + (d.file_url||'#') + '\',\'_blank\')" style="padding:5px;border:none;background:none;cursor:pointer;color:#414754;border-radius:7px"><span class="ms">download</span></button>' +
+          '<button onclick="deleteDocAPI(\'' + d.id + '\',\'' + fname + '\')" style="padding:5px;border:none;background:none;cursor:pointer;color:#ba1a1a;border-radius:7px"><span class="ms">delete</span></button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+}
+
+function filterDocs() {
+  const q  = ((document.getElementById('doc-search') || {value:''}).value || '').toLowerCase();
+  const cl = (document.getElementById('doc-client')  || {value:''}).value;
+  const tp = (document.getElementById('doc-type')    || {value:''}).value;
+  const st = (document.getElementById('doc-status')  || {value:''}).value;
+
+  displayFilteredDocs(_allDocs.filter(function(d) {
+    return (!q  || (d.filename||'').toLowerCase().includes(q) || ((d.clients && d.clients.name)||'').toLowerCase().includes(q)) &&
+           (!cl || ((d.clients && d.clients.name) || '') === cl) &&
+           (!tp || d.doc_type === tp) &&
+           (!st || d.status === st);
+  }));
+}
+
+function toggleSelectAll(cb) {
+  document.querySelectorAll('.doc-cb').forEach(function(c) { c.checked = cb.checked; });
+}
+
+async function deleteDocAPI(id, filename) {
+  if (!confirm('Delete "' + filename + '"?')) return;
+  const result = await apiDelete('/documents/' + id);
+  if (!result || !result.success) { showToast((result && result.error) || 'Delete failed', 'error'); return; }
+  _allDocs = _allDocs.filter(function(d) { return d.id !== id; });
+  displayFilteredDocs(_allDocs);
+  showToast(filename + ' deleted', 'error');
+}
+
+// ═══════════════════════════════════════════════════════════
+// SCAN & OCR
+// ═══════════════════════════════════════════════════════════
+function handleFile(file) {
+  if (!file) return;
+  _scanFile = file;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const prev = document.getElementById('drop-preview');
+    if (prev) prev.innerHTML = '<img src="' + e.target.result + '" style="max-height:160px;border-radius:8px;object-fit:contain;margin:0 auto;display:block"/>';
+  };
+  reader.readAsDataURL(file);
+
+  const row = document.getElementById('file-name-row');
+  if (row) {
+    row.style.display = 'flex';
+    row.innerHTML = '<span class="msf" style="color:#006d2f;font-size:16px">check_circle</span><span style="font-size:12px;color:#414754">' + file.name + '</span>';
+  }
+  const btn = document.getElementById('scan-btn');
+  if (btn) {
+    btn.disabled = false;
+    btn.style.background = 'linear-gradient(135deg,#005bbf,#1a73e8)';
+    btn.style.cursor = 'pointer';
+  }
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  const dz = document.getElementById('drop-zone');
+  if (dz) dz.classList.remove('over');
+  if (e.dataTransfer && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+}
+
+// ── Load clients for the assign-client dropdown independently ──
+async function loadClientsDropdown() {
+  var ac = document.getElementById('assign-client');
+  if (!ac) return;
+
+  // Keep current selection if any
+  var prevVal = ac.value;
+  ac.innerHTML = '<option value="">— Loading clients… —</option>';
+  ac.disabled = true;
+
+  console.log('[Dropdown] Fetching /clients...');
+  var res = await apiGet('/clients');
+  ac.disabled = false;
+
+  if (!res || !res.success) {
+    console.error('[Dropdown] Failed to load clients:', res);
+    ac.innerHTML = '<option value="">— Failed to load clients —</option>';
+    showToast('Could not load client list — check connection', 'error');
+    return;
+  }
+
+  var clients = (res.data && res.data.clients) || [];
+  console.log('[Dropdown] Loaded', clients.length, 'clients');
+
+  if (clients.length === 0) {
+    ac.innerHTML = '<option value="">— No clients yet — add one first —</option>';
+    return;
+  }
+
+  ac.innerHTML = '<option value="">— Select Client —</option>' +
+    clients.map(function(cl) {
+      return '<option value="' + cl.id + '">' + cl.name + '</option>';
+    }).join('');
+
+  // Restore previous selection if still valid
+  if (prevVal) ac.value = prevVal;
+}
+
+async function doScan() {
+  if (!_scanFile) { showToast('Please upload a file first', 'warning'); return; }
+  var btn = document.getElementById('scan-btn');
+  if (btn) { btnLoading(btn, 'Scanning…'); btn.style.background = '#888'; }
+
+  console.log('[doScan] file:', _scanFile.name, _scanFile.size, 'bytes');
+
+  var fd = new FormData();
+  fd.append('file', _scanFile);
+
+  var result = await apiPostForm('/scan/ocr', fd);
+  console.log('[doScan] response:', JSON.stringify(result));
+  if (btn) btnReset(btn);
+
+  if (!result || !result.success) {
+    var errMsg = (result && result.error) || 'OCR failed — try a clearer image';
+    console.error('[doScan] failed:', errMsg);
+
+    // Feature 3: special handling for limit_hit
+    if (result && result.limit_hit) {
+      var limitBanner = document.getElementById('scan-limit-banner');
+      if (limitBanner) limitBanner.style.display = 'block';
+      if (btn) { btn.disabled = true; btn.style.background = '#c1c6d6'; btn.style.cursor = 'not-allowed'; }
+    } else {
+      showToast(errMsg, 'error');
+      if (btn) btn.style.background = 'linear-gradient(135deg,#005bbf,#1a73e8)';
+    }
+    return;
+  }
+
+  // Feature 3: update usage badge
+  var usage = result.data && result.data.usage;
+  if (usage) {
+    _updateScanUsageBadge(usage);
+  }
+
+  console.log('[doScan] words:', result.data.word_count, '| confidence:', result.data.confidence);
+
+  var sp = document.getElementById('scan-placeholder');
+  var sr = document.getElementById('scan-results');
+  var rt = document.getElementById('raw-text');
+  // Hide WhatsApp row and saved banner from any previous run
+  var waRow = document.getElementById('wa-share-row');
+  var sm    = document.getElementById('saved-msg');
+  if (waRow) waRow.style.display = 'none';
+  if (sm)    sm.style.display = 'none';
+
+  if (sp) sp.style.display = 'none';
+  if (sr) sr.style.display = 'flex';
+  if (rt) rt.value = result.data.raw_text || '';
+
+  if (btn) { btn.innerHTML = '<span class="ms">check_circle</span> Scanned!'; btn.style.background = '#006d2f'; }
+  showToast('OCR complete — ' + (result.data.word_count || 0) + ' words extracted!', 'success');
+}
+
+// Feature 3: update the scan usage badge below the Scan button
+function _updateScanUsageBadge(usage) {
+  var badge = document.getElementById('scan-usage-badge');
+  var txt   = document.getElementById('scan-usage-text');
+  var limitBanner = document.getElementById('scan-limit-banner');
+  if (!badge || !txt) return;
+
+  if (usage.plan === 'free' && usage.scan_limit !== null) {
+    var left = usage.scans_left;
+    txt.textContent = 'Free plan: ' + usage.scan_count + ' / ' + usage.scan_limit + ' scans used';
+    badge.style.display = 'block';
+    if (left <= 0 && limitBanner) {
+      limitBanner.style.display = 'block';
+      var scanBtn = document.getElementById('scan-btn');
+      if (scanBtn) { scanBtn.disabled = true; scanBtn.style.background = '#c1c6d6'; scanBtn.style.cursor = 'not-allowed'; }
+    }
+  } else {
+    badge.style.display = 'none';
+    if (limitBanner) limitBanner.style.display = 'none';
+  }
+}
+
+async function doConvert() {
+  const rtEl = document.getElementById('raw-text');
+  const rawText = rtEl ? rtEl.value.trim() : '';
+  if (!rawText) { showToast('No text to convert — scan a document first', 'warning'); return; }
+
+  const btn = document.getElementById('convert-btn');
+  if (btn) {
+    btnLoading(btn, 'Converting…');
+    btn.style.background = '#888';
+  }
+
+  // Hide previous bill result while re-converting
+  const cbc = document.getElementById('clean-bill-card');
+  if (cbc) cbc.style.display = 'none';
+
+  console.log('[doConvert] Calling /scan/convert, text length:', rawText.length);
+  const result = await apiPost('/scan/convert', { raw_text: rawText });
+  console.log('[doConvert] Response:', result ? (result.success ? 'success' : result.error) : 'null');
+
+  if (btn) btnReset(btn);
+
+  if (!result || !result.success) {
+    showToast((result && result.error) || 'Conversion failed — try again', 'error');
+    return;
+  }
+
+  const cbt = document.getElementById('clean-bill-text');
+  if (cbc) cbc.style.display = 'block';
+  if (cbt) cbt.textContent = result.data.clean_bill || '';
+
+  // Reset the saved-msg banner in case it was showing from a previous run
+  const sm = document.getElementById('saved-msg');
+  if (sm) sm.style.display = 'none';
+
+  if (btn) {
+    btn.innerHTML = '<span class="msf">auto_awesome</span> Converted!';
+    btn.style.background = '#006d2f';
+    btn.style.borderColor = '#006d2f';
+    btn.style.color = 'white';
+  }
+
+  const fallback = result.data.meta && result.data.meta.used_fallback;
+  showToast(
+    fallback ? 'Bill formatted (AI unavailable — basic format used)' : 'Bill converted successfully! ✅',
+    fallback ? 'warning' : 'success'
+  );
+}
+
+async function savePDF() {
+  const cbt = document.getElementById('clean-bill-text');
+  const cleanBill = cbt ? cbt.textContent.trim() : '';
+  if (!cleanBill) { showToast('Convert the bill first before saving as PDF', 'warning'); return; }
+
+  // Feature 4: pass selected client name for smart filename
+  var acEl       = document.getElementById('assign-client');
+  var selectedOpt = acEl ? acEl.options[acEl.selectedIndex] : null;
+  var clientName  = (selectedOpt && selectedOpt.value) ? selectedOpt.text : null;
+
+  var btn = document.getElementById('save-pdf-btn');
+  if (btn) btnLoading(btn, 'Generating PDF…');
+
+  console.log('[savePDF] client:', clientName, '| text length:', cleanBill.length);
+
+  // apiDownloadPDF returns a Blob on success, null on any error
+  const blob = await apiDownloadPDF('/scan/download-pdf', {
+    text:        cleanBill,
+    client_name: clientName,
+  });
+
+  if (btn) btnReset(btn);
+  if (!blob) return; // apiDownloadPDF already called showToast
+
+  // Feature 4: filename matches backend pattern — ClientName_DD-MM-YYYY.pdf
+  var today     = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric'}).replace(/\//g,'-');
+  var safeName  = (clientName || 'bill').replace(/[^a-z0-9 ]/gi,'').trim().replace(/\s+/g,'_').substring(0,40);
+  var dlName    = safeName + '_' + today + '.pdf';
+
+  try {
+    var objectURL = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.style.display = 'none';
+    a.href     = objectURL;
+    a.download = dlName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(objectURL); }, 5000);
+    showToast('PDF downloaded: ' + dlName + ' ✅', 'success');
+    console.log('[savePDF] download triggered:', dlName, blob.size, 'bytes');
+  } catch (e) {
+    console.error('[savePDF] trigger error:', e.message);
+    showToast('PDF ready but download failed — check browser pop-up settings', 'error');
+  }
+}
+
+async function saveToClient() {
+  var acEl      = document.getElementById('assign-client');
+  var clientId  = acEl ? acEl.value : '';
+  var selOpt    = acEl ? acEl.options[acEl.selectedIndex] : null;
+  var clientName = (selOpt && selOpt.value) ? selOpt.text : '';
+
+  if (!clientId)   { showToast('Please select a client first', 'warning'); return; }
+
+  var cbt      = document.getElementById('clean-bill-text');
+  var cleanBill = cbt ? cbt.textContent.trim() : '';
+  if (!cleanBill) { showToast('No bill to save — run Convert first', 'warning'); return; }
+
+  var btn = document.getElementById('save-client-btn');
+  if (btn) btnLoading(btn, 'Saving…');
+
+  console.log('[saveToClient] client:', clientId, clientName);
+
+  var result = await apiPost('/scan/save-pdf', {
+    clean_bill: cleanBill,
+    client_id:  clientId,
+  });
+
+  if (btn) btnReset(btn);
+
+  if (!result || !result.success) {
+    showToast((result && result.error) || 'Save to client failed', 'error');
+    return;
+  }
+
+  // Show success banner
+  var sm = document.getElementById('saved-msg');
+  var st = document.getElementById('saved-text');
+  if (sm) sm.style.display = 'flex';
+  if (st) st.textContent = 'Saved to ' + (clientName || 'client') + "'" + 's folder!';
+
+  // Feature 1: Show WhatsApp share button if backend returned a wa link
+  var waUrl = result.data && result.data.whatsapp_url;
+  var waRow = document.getElementById('wa-share-row');
+  var waBtn = document.getElementById('wa-share-btn');
+  if (waUrl && waRow && waBtn) {
+    waBtn.href = waUrl;
+    waRow.style.display = 'block';
+    console.log('[saveToClient] WhatsApp URL:', waUrl);
+  } else if (waRow) {
+    waRow.style.display = 'none';
+  }
+
+  showToast('Saved to ' + (clientName || 'client') + '! 📁', 'success');
+  console.log('[saveToClient] PDF URL:', result.data.pdf_url);
+}
+
+// ═══════════════════════════════════════════════════════════
+// REPORTS
+// ═══════════════════════════════════════════════════════════
+async function renderReports() {
+  const res = await apiGet('/dashboard/stats');
+  if (!res || !res.success) return;
+  const s = res.data.stats || {};
+
+  function setEl(id, val) { const e = document.getElementById(id); if(e) e.textContent = val; }
+  setEl('rpt-total',   (s.docs_this_month || 0).toLocaleString());
+  setEl('rpt-month',   s.docs_this_month || 0);
+  setEl('rpt-pending', s.pending_docs || 0);
+
+  const rml = document.getElementById('rpt-month-label');
+  if (rml) rml.textContent = new Date().toLocaleDateString('en-IN', { month:'short', year:'numeric' });
+  const rms = document.getElementById('rpt-month-sub');
+  if (rms) rms.textContent = 'This calendar month';
+  const rps = document.getElementById('rpt-pending-sub');
+  if (rps) {
+    rps.textContent = (s.overdue_docs || 0) + ' overdue — needs attention';
+    rps.style.color = (s.overdue_docs || 0) > 0 ? '#ba1a1a' : '#414754';
+  }
+  const rtp = document.getElementById('rpt-total-pct');
+  if (rtp) rtp.style.display = 'none';
+
+  // Client-wise table
+  const cres = await apiGet('/clients');
+  const clients = (cres && cres.data && cres.data.clients) || [];
+  const tbody = document.getElementById('rpt-clients-tbody');
+  if (!tbody) return;
+
+  if (clients.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="padding:28px;text-align:center;color:#414754;font-size:13px">No clients yet</td></tr>';
+    return;
+  }
+
+  const maxDocs = Math.max.apply(null, clients.map(function(c) { return c.docs_count || 0; }).concat([1]));
+  tbody.innerHTML = clients.map(function(cl) {
+    const pct    = Math.round(((cl.docs_count||0) / maxDocs) * 100);
+    const pendBg = cl.status === 'overdue' ? '#ffdad6' : cl.status === 'pending' ? '#fef9c3' : '#dcfce7';
+    const pendCl = cl.status === 'overdue' ? '#ba1a1a' : cl.status === 'pending' ? '#a16207' : '#15803d';
+    const barCl  = cl.status === 'overdue' ? '#ba1a1a' : cl.status === 'active'  ? '#005bbf' : '#a16207';
+    return '<tr class="rh border-t" style="border-color:#f1f1f1">' +
+      '<td style="padding:11px 18px;font-size:13px;font-weight:600">' + cl.name + '</td>' +
+      '<td style="padding:11px 14px;font-size:13px;font-weight:700;color:#005bbf">' + (cl.docs_count||0) + '</td>' +
+      '<td style="padding:11px 14px;font-size:13px">—</td>' +
+      '<td style="padding:11px 14px"><span style="font-size:12px;font-weight:600;background:' + pendBg + ';color:' + pendCl + ';padding:3px 8px;border-radius:999px">' + cl.status + '</span></td>' +
+      '<td style="padding:11px 14px;width:120px"><div style="height:5px;background:#f3f4f5;border-radius:4px;overflow:hidden"><div style="height:100%;background:' + barCl + ';width:' + pct + '%"></div></div></td>' +
+    '</tr>';
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════
+function copyNumber() {
+  var num = (CURRENT_USER && CURRENT_USER.phone) ? CURRENT_USER.phone : 'No phone set';
+  navigator.clipboard.writeText(num)
+    .then(function() { showToast('Number copied: ' + num, 'success'); })
+    .catch(function() { showToast('Your number: ' + num, 'info'); });
+}
+
+// ═══════════════════════════════════════════════════════════
+// SUBSCRIPTION
+// ═══════════════════════════════════════════════════════════
+function upgradePro() {
+  showToast('Redirecting to payment…', 'info');
+  setTimeout(function() { showToast('Razorpay integration coming soon!', 'warning'); }, 1500);
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT — runs once on page load
+// ═══════════════════════════════════════════════════════════
+(function init() {
+  const token = getToken();
+  const user  = getUser();
+
+  if (token && user) {
+    // Verify token is still valid with backend
+    fetch(API + '/auth/me', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data && data.success) {
+        CURRENT_USER = data.data.user;
+        localStorage.setItem('docdak_user', JSON.stringify(CURRENT_USER));
+        updateUserUI();
+        // Show dashboard page — tab('dashboard') called inside goPage with delay
+        goPage('dashboard');
+      } else {
+        // Token expired or invalid
+        _forceLogout();
+        goPage('landing');
+      }
+    })
+    .catch(function() {
+      // Backend unreachable
+      showToast('Backend offline — start server on port 3000', 'warning');
+      goPage('landing');
+    });
+  } else {
+    goPage('landing');
+  }
+})();
+</script>
+</body>
+</html>
